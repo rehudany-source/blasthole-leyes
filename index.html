@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v147</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v148</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -6907,6 +6907,22 @@ async function topoNube() {
       m.nube = true; m.kb = Math.round(pk.data.length / 1024); cambio = true;
     }
     // 3) bajar las más recientes que falten en este equipo
+    /* V147: si alguien volvió a subir una topografía con el mismo nombre/id (versión corregida), este equipo la vuelve a bajar; antes se quedaba con la vieja */
+    const rm = new Map(rem.map(r => [r.id, r])), viejas = [];
+    for (const m of topo.lista) {
+      const r = rm.get(m.id); if (!r || !r.updated_at) continue;
+      const mr0 = (r.meta && r.meta.mina) || topoMina(r.nombre);
+      if (!m.upd) { if (m.cargada && Date.parse(m.cargada) < Date.parse(r.updated_at) - 60000 && topo.lista.filter(o => minaDe(o) === mr0 && o.fecha > m.fecha).length < TOPO_POR_MINA) viejas.push([m, r]); else { m.upd = r.updated_at; cambio = true; } }
+      else if (m.upd !== r.updated_at) viejas.push([m, r]);
+    }
+    for (const [m, r] of viejas) {
+      const data = await topoBajarTrozos(r, 0, 1); if (!data) continue;
+      const u8 = b64A(data); if (!(await topoGuardarPaquete(r.id, r.meta, u8))) throw new Error('No hay espacio en este equipo para guardar la topografía.');
+      Object.assign(m, { nT: r.meta.nT, x0: r.meta.x0, y0: r.meta.y0, cel: r.meta.cel, W: r.meta.W, H: r.meta.H, kb: Math.round((r.bytes || 0) / 1024), cargada: new Date().toISOString(), upd: r.updated_at, fecha: String(r.fecha).slice(0, 10) });
+      topo.dems.delete(m.id); topo.img.delete(m.id);
+      try { if (typeof topoHD !== 'undefined') { topoHD.cache.delete(m.id); await idbSet('topohd:' + m.id, null); await idbSet('topohdc:' + m.id, null); } } catch (e) {}
+      cambio = true;
+    }
     const tengo = new Set(topo.lista.map(m => m.id));
     const faltan0 = rem.filter(r => !tengo.has(r.id) && !ocultas.has(r.id));
     /* V135: primero la más nueva de cada mina (la que se usa a diario) y recién después las anteriores */
@@ -6920,7 +6936,7 @@ async function topoNube() {
       if (typeof window.bhlProgreso === 'function') window.bhlProgreso('Topografías', hechas, total);
       const data = await topoBajarTrozos(r, hechas, total); if (!data) { hechas++; continue; }
       { const u8 = b64A(data); if (!(await topoGuardarPaquete(r.id, r.meta, u8))) throw new Error('No hay espacio en este equipo para guardar la topografía.'); }
-      topo.lista.push({ id: r.id, nombre: r.nombre, fecha: String(r.fecha).slice(0, 10), mina: mr, nube: true, de: r.mio ? '' : r.de, nT: r.meta.nT, x0: r.meta.x0, y0: r.meta.y0, cel: r.meta.cel, W: r.meta.W, H: r.meta.H, kb: Math.round((r.bytes || 0) / 1024), cargada: new Date().toISOString() });
+      topo.lista.push({ id: r.id, nombre: r.nombre, fecha: String(r.fecha).slice(0, 10), mina: mr, nube: true, upd: r.updated_at, de: r.mio ? '' : r.de, nT: r.meta.nT, x0: r.meta.x0, y0: r.meta.y0, cel: r.meta.cel, W: r.meta.W, H: r.meta.H, kb: Math.round((r.bytes || 0) / 1024), cargada: new Date().toISOString() });
       cambio = true; hechas++;
       /* cada topografía queda disponible apenas baja, sin esperar a las demás */
       try { await idbSet('topos', topo.lista); topoDefaults(); if (topo.act && !topo.dems.has(topo.act)) await topoDem(topo.act); topoPintar(); pv.draw(); } catch (e) {}
