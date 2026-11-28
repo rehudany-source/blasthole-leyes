@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v145</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v146</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -6871,6 +6871,9 @@ async function topoNube() {
   if (typeof sync === 'undefined' || !sync.session || sync.mode === 'mcp' || !navigator.onLine) return;
   if (topo.nubeBusy && Date.now() - (topo._busyDesde || 0) < 6 * 60000) return; // V104: si una descarga se colgó, a los 6 min se vuelve a intentar
   topo.nubeBusy = true; topo._busyDesde = Date.now(); let cambio = false;
+  /* V145: si este equipo venía usando la topografía más nueva de su mina (o es la primera vez con esta versión), pasa solo a la nueva cuando llega */
+  let siguia = false, act0m = '';
+  try { const a0 = topo.lista.find(m => m.id === topo.act); act0m = a0 ? minaDe(a0) : ''; const ult0 = a0 ? topo.lista.filter(m => minaDe(m) === act0m).reduce((x, m) => (m.fecha > x ? m.fecha : x), '') : ''; siguia = !a0 || a0.fecha >= ult0 || localStorage.getItem('bhl-topo-v145') !== '1'; } catch (e) {}
   try {
     const rem = (await rest.rpc('bhl_topo_lista', {}, 60000)) || [];
     const remIds = new Set(rem.map(r => r.id)), ocultas = new Set((await idbGet('topos-ocultas')) || []);
@@ -6916,6 +6919,14 @@ async function topoNube() {
   } catch (e) { console.warn('topos nube', e); try { if (!/Sin conexi|muy lenta/i.test(e && e.message || '')) errorRemoto('topos', e); } catch (e2) {} }
   finally {
     topo.nubeBusy = false; setTimeout(() => { try { topoCompactar(); } catch (e) {} }, 4000);
+    try {
+      if (siguia && topo.lista.length) {
+        const act = topo.lista.find(m => m.id === topo.act), mn = act ? minaDe(act) : act0m;
+        const nuevo = topo.lista.filter(m => !mn || minaDe(m) === mn).sort((p, q) => (p.fecha < q.fecha ? 1 : p.fecha > q.fecha ? -1 : 0))[0];
+        if (nuevo && nuevo.id !== topo.act && (!act || nuevo.fecha > act.fecha)) { topo.ant = topo.act; topo.act = nuevo.id; cambio = true; }
+      }
+      localStorage.setItem('bhl-topo-v145', '1');
+    } catch (e) {}
     if (cambio) {
       await topoRecortar();
       await idbSet('topos', topo.lista); topoDefaults();
@@ -10261,7 +10272,7 @@ async function sincronizar() {
     let cambios = 0, nuevosConf = 0;
     // 1) V44: PRIMERO bajar lo de los otros equipos y detectar conflictos con lo que este equipo aún no subió
     const since = (await idbGet('bhl-since')) || '1970-01-01T00:00:00Z';
-    const desde = new Date(new Date(since).getTime() - 5000).toISOString();
+    const desde = new Date(new Date(since).getTime() - 180000).toISOString(); /* V145: 3 min de margen (antes 5 s): un cambio que tardó en confirmarse en la nube ya no se pierde */
     const t0 = Date.now(); const res = await T.pull(desde); const t1 = Date.now();
     if (!res || typeof res !== 'object') throw new Error('Conexión muy lenta: la nube no devolvió datos; se reintenta.'); // V144: antes fallaba con «res.now» de null
     if (res.now) ajustarReloj(res.now, t0, t1);
