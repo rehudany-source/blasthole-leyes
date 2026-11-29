@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v149</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v150</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -3805,6 +3805,10 @@ function snapLeyes(leyes) { return leyes.map(l => { const o = {}; SNAP_KEYS.forE
 function leyesForProject(p) {
   if (p.leyes) return { leyes: p.leyes, src: 'archivo de leyes guardado' };
   const L = leyesDesdeBase(p);
+  /* V150: si la copia sincronizada (base más nueva cargada en otra PC) tiene más taladros con ley que la base cargada en ESTE equipo, manda la copia.
+     Antes la base local, aunque fuera vieja, siempre ganaba: una PC con base antigua no mostraba las leyes nuevas que sí veían las demás. */
+  if (L && p.leyesBase) { const nD = a => (a || []).reduce((s, l) => s + (l && l.hasData ? 1 : 0), 0); const nl = nD(L.leyes), nc = nD(p.leyesBase);
+    if (nc > nl || (nc === nl && String(p.leyesBaseFecha || '') > String(state.baseSaved || ''))) return { leyes: p.leyesBase, src: `${p.leyesBaseLabel || 'base'} (copia sincronizada del ${fmtDate(p.leyesBaseFecha)}, más nueva que la base de este equipo)` }; }
   if (L) return L;
   if (p.leyesBase) return { leyes: p.leyesBase, src: `${p.leyesBaseLabel || 'base'} (copia sincronizada del ${fmtDate(p.leyesBaseFecha)})` };
   if (!state.base) return { leyes: null, src: 'sin base', err: 'Carga la base de leyes en la pestaña «Proyectos» para ver sus leyes.' };
@@ -3820,7 +3824,7 @@ async function refrescarCopias() {
     const snap = snapLeyes(L.leyes);
     if (JSON.stringify(snap) === JSON.stringify(p.leyesBase || null)) continue;
     // V84: en un proyecto del equipo solo se actualiza si mi base es más nueva y no trae menos muestras
-    if (p.ro) { const nD = a => (a || []).filter(l => l.hasData).length; if (nD(snap) < nD(p.leyesBase) || String(state.baseSaved || '') < String(p.leyesBaseFecha || '')) continue; }
+    { const nD = a => (a || []).filter(l => l && l.hasData).length; if (nD(snap) < nD(p.leyesBase) || (p.ro && String(state.baseSaved || '') < String(p.leyesBaseFecha || ''))) continue; } /* V150: una base vieja nunca reemplaza una copia con más leyes */
     p.leyesBase = snap; p.leyesBaseLabel = L.src; p.leyesBaseFecha = state.baseSaved || new Date().toISOString();
     await dbSave('projects', p); n++;
   }
