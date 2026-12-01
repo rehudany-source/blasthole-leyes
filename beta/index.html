@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v141</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v151</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -1198,11 +1198,11 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
             <label class="f">Tipo material<input type="text" id="avMat" placeholder="automático por S/FeS" autocomplete="off" readonly tabindex="-1" title="Se llena solo según S/FeS (M1 ≤0.30 · M2 ≤0.60 · M3 ≤0.90 · M4 ≤1.50 · M5 &gt;1.50). Escribe aquí solo si quieres otro."></label>
             <label class="f">Obs.<input type="text" id="avObs" placeholder="opcional" autocomplete="off"></label>
           </div>
-          <label class="chk"><input type="checkbox" id="avExcl" checked> No repetir taladros de avances anteriores</label>
-          <label class="chk"><input type="checkbox" id="avRecorte" checked> Cortar cada polígono nuevo contra los ya dibujados (sin superponer)</label>
-          <label class="chk"><input type="checkbox" id="avRecLim" checked> Cortar los polígonos con los límites de los proyectos</label>
+          <label class="chk"><input type="checkbox" id="avExcl"> No repetir taladros de avances anteriores</label>
+          <label class="chk"><input type="checkbox" id="avRecorte"> Cortar cada polígono nuevo contra los ya dibujados (sin superponer)</label>
+          <label class="chk"><input type="checkbox" id="avRecLim"> Cortar los polígonos con los límites de los proyectos</label>
           <details class="idw" id="desBox" open>
-            <summary><label class="chk" onclick="event.stopPropagation()"><input type="checkbox" id="desOn" checked> Desmonte sin taladros entra como dilución</label></summary>
+            <summary><label class="chk" onclick="event.stopPropagation()"><input type="checkbox" id="desOn"> Desmonte sin taladros entra como dilución</label></summary>
             <div class="grid2">
               <label class="f">Fe del desmonte (%)<input type="number" id="desFe" step="0.5" min="0" max="40" value="16.5"></label>
               <label class="f">Densidad del desmonte<input type="number" id="desDens" step="0.01" min="1.5" max="5" placeholder="automática"></label>
@@ -1210,7 +1210,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
             <p class="note">Los polígonos de límite <b>sin taladros</b> se toman como desmonte: si el avance entra en ellos, esa parte suma tonelaje con esta ley (FeO, S y demás salen del promedio de tu base para ese Fe) y diluye el promedio. Densidad vacía = la de tu fórmula con ese Fe. Confirma o cambia cada polígono en «Límites».</p>
           </details>
           <details class="idw" id="rarBox">
-            <summary><label class="chk" onclick="event.stopPropagation()"><input type="checkbox" id="rarOn" checked> Datos raros (Fe muy distinto de los vecinos)</label></summary>
+            <summary><label class="chk" onclick="event.stopPropagation()"><input type="checkbox" id="rarOn"> Datos raros (Fe muy distinto de los vecinos)</label></summary>
             <div class="grid2">
               <label class="f">Radio de vecinos (m)<select id="rarR"><option>8</option><option selected>12</option><option>15</option><option>20</option></select></label>
               <label class="f">Diferencia mínima de Fe (puntos)<select id="rarD"><option>6</option><option>8</option><option selected>10</option><option>15</option></select></label>
@@ -1220,7 +1220,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
             <p class="note" id="rarInfo"></p>
           </details>
           <details class="idw" id="idwBox">
-            <summary><label class="chk" onclick="event.stopPropagation()"><input type="checkbox" id="idwOn"> Estimar taladros sin ley (inverso a la distancia)</label></summary>
+            <summary><label class="chk" onclick="event.stopPropagation()"><input type="checkbox" id="idwOn" checked> Estimar taladros sin ley (inverso a la distancia)</label></summary>
             <div class="grid2">
               <label class="f">Usar leyes de<select id="idwSrc"><option value="ambos">Mismo nivel + banco de arriba</option><option value="nivel">Solo mismo nivel</option><option value="sup">Solo banco de arriba</option></select></label>
               <label class="f">Potencia<select id="idwP"><option value="2">2 (el cercano pesa mucho más)</option><option value="1">1 (más suave)</option></select></label>
@@ -3583,6 +3583,16 @@ document.querySelectorAll('.tema button').forEach(b => b.addEventListener('click
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyCadTheme(); draw(); if (typeof pv !== 'undefined') pv.draw(); });
 applyCadTheme();
 
+// V145: opciones del panel de avance por defecto — solo «Estimar taladros sin ley» activada. Se aplica UNA vez en cada equipo (PC, iPhone, iPad, Android, web) y luego se respeta lo que cada quien cambie.
+(() => {
+  try {
+    if (localStorage.getItem('bhl-defs') === '145') return;
+    localStorage.setItem('bhl-reclim', '0'); localStorage.setItem('bhl-recorte', '0');
+    const mod = (k, campo, val) => { let o = {}; try { o = JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) {} o[campo] = val; localStorage.setItem(k, JSON.stringify(o)); };
+    mod('bhl-des', 'desOn', false); mod('bhl-raro', 'rarOn', false); mod('bhl-idw2', 'idwOn', true);
+    localStorage.setItem('bhl-defs', '145');
+  } catch (e) {}
+})();
 // ===== Almacenamiento: proyectos y avances (IndexedDB en esta PC) =====
 function idbStoreOp(store, mode, fn) {
   return idb().then(db => new Promise(res => {
@@ -3612,13 +3622,30 @@ async function loadLibrary() {
   lib.avances = (await dbAll('avances')).map(normAvance);
   lib.avComp = ((await idbGet('avances-comp')) || []).filter(a => avShapes(a).length);
   renderLibrary();
-  if (!t2.selIds) { // primera carga: recuperar la última selección
+  if (!t2.selIds || t2._selPend) { // primera carga: recuperar la última selección
     let last = []; try { last = JSON.parse(localStorage.getItem('bhl-sel') || '[]'); } catch (e) {}
-    t2.selIds = new Set(last.filter(id => lib.projects.some(p => p.id === id)));
-    if (!t2.selIds.size && lib.projects.length) t2.selIds.add(lib.projects[0].id);
+    const ini = last.filter(id => lib.projects.some(p => p.id === id));
+    if (!ini.length && lib.projects.length) ini.push(lib.projects[0].id);
+    if (t2._selPend) { // V144: la app abrió directo en 3D antes de cargar la biblioteca: se llenan las selecciones provisionales
+      t2._selPend = false; const g = v3Ind.g2 && v3Ind.g2.sel; if (g) ini.forEach(id => g.add(id));
+      if (v3Ind.sel && !v3Ind.sel.size) ini.forEach(id => v3Ind.sel.add(id));
+      if (!t2.selIds) t2.selIds = new Set(ini);
+    } else t2.selIds = new Set(ini);
   }
   [...t2.selIds].forEach(id => { if (!lib.projects.some(p => p.id === id)) t2.selIds.delete(id); });
+  /* V146: los proyectos que llegan nuevos por la sincronización se marcan solos en la lista (antes cada equipo seguía con su selección vieja y no mostraba los taladros ni las leyes nuevas) */
+  try {
+    let conoc = null; try { conoc = JSON.parse(localStorage.getItem('bhl-conocidos') || 'null'); } catch (e) {}
+    let nuevos = [];
+    if (Array.isArray(conoc)) { const c = new Set(conoc); nuevos = lib.projects.filter(p => !c.has(p.id)); }
+    else if (localStorage.getItem('bhl-sel') != null) { const lim = Date.now() - 3 * 864e5; nuevos = lib.projects.filter(p => Date.parse(p.savedAt) >= lim); }
+    const rec = Date.now() - 14 * 864e5; nuevos = nuevos.filter(p => !(Date.parse(p.savedAt) < rec));
+    if (nuevos.length && nuevos.length <= 12) nuevos.forEach(p => t2.selIds.add(p.id));
+    if (lib.projects.length) localStorage.setItem('bhl-conocidos', JSON.stringify(lib.projects.map(p => p.id)));
+  } catch (e) {}
   refreshT2();
+  // V142: si la app abrió directo en la pestaña 3D y aún no se había podido dibujar, se arma ahora que ya hay proyectos
+  try { if (typeof v3Vis === 'function' && $('tab3') && !$('tab3').hidden && !v3.built) v3Mostrar(); } catch (e) {}
 }
 // Avances viejos (un solo proyecto) -> formato multi-proyecto con claves "proyecto|taladro"
 function normAvance(a) {
@@ -3778,6 +3805,10 @@ function snapLeyes(leyes) { return leyes.map(l => { const o = {}; SNAP_KEYS.forE
 function leyesForProject(p) {
   if (p.leyes) return { leyes: p.leyes, src: 'archivo de leyes guardado' };
   const L = leyesDesdeBase(p);
+  /* V150: si la copia sincronizada (base más nueva cargada en otra PC) tiene más taladros con ley que la base cargada en ESTE equipo, manda la copia.
+     Antes la base local, aunque fuera vieja, siempre ganaba: una PC con base antigua no mostraba las leyes nuevas que sí veían las demás. */
+  if (L && p.leyesBase) { const nD = a => (a || []).reduce((s, l) => s + (l && l.hasData ? 1 : 0), 0); const nl = nD(L.leyes), nc = nD(p.leyesBase);
+    if (nc > nl || (nc === nl && String(p.leyesBaseFecha || '') > String(state.baseSaved || ''))) return { leyes: p.leyesBase, src: `${p.leyesBaseLabel || 'base'} (copia sincronizada del ${fmtDate(p.leyesBaseFecha)}, más nueva que la base de este equipo)` }; }
   if (L) return L;
   if (p.leyesBase) return { leyes: p.leyesBase, src: `${p.leyesBaseLabel || 'base'} (copia sincronizada del ${fmtDate(p.leyesBaseFecha)})` };
   if (!state.base) return { leyes: null, src: 'sin base', err: 'Carga la base de leyes en la pestaña «Proyectos» para ver sus leyes.' };
@@ -3793,7 +3824,7 @@ async function refrescarCopias() {
     const snap = snapLeyes(L.leyes);
     if (JSON.stringify(snap) === JSON.stringify(p.leyesBase || null)) continue;
     // V84: en un proyecto del equipo solo se actualiza si mi base es más nueva y no trae menos muestras
-    if (p.ro) { const nD = a => (a || []).filter(l => l.hasData).length; if (nD(snap) < nD(p.leyesBase) || String(state.baseSaved || '') < String(p.leyesBaseFecha || '')) continue; }
+    { const nD = a => (a || []).filter(l => l && l.hasData).length; if (nD(snap) < nD(p.leyesBase) || (p.ro && String(state.baseSaved || '') < String(p.leyesBaseFecha || ''))) continue; } /* V150: una base vieja nunca reemplaza una copia con más leyes */
     p.leyesBase = snap; p.leyesBaseLabel = L.src; p.leyesBaseFecha = state.baseSaved || new Date().toISOString();
     await dbSave('projects', p); n++;
   }
@@ -3932,8 +3963,13 @@ class PlanView {
     canvas.addEventListener('wheel', e => { e.preventDefault(); const r = canvas.getBoundingClientRect(); this.zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
     const pt = e => { const r = canvas.getBoundingClientRect(); return [this.wx(e.clientX - r.left), this.wy(e.clientY - r.top)]; };
     canvas.addEventListener('pointerdown', e => {
-      if (this.drawId != null) return; // mientras se dibuja con el lápiz se ignora la palma/dedo
-      if (this.wantsDraw && this.wantsDraw(e)) { e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch (err) {} this.drawId = e.pointerId; this.onDraw('start', ...pt(e)); return; }
+      let conv = false;
+      if (this.drawId != null) {
+        // V143: pintando con UN dedo (iPhone), un segundo dedo cierra el trazo y pasa a mover / hacer zoom
+        if (this.pinchAlDibujar && e.pointerType === 'touch' && this.drawTouch && this._dp) { const id0 = this.drawId; this.drawId = null; this.drawTouch = false; conv = true; try { this.onDraw('end2'); } catch (err) {} ptrs.set(id0, this._dp); }
+        else return; // mientras se dibuja con el lápiz se ignora la palma/dedo
+      }
+      if (!conv && !(this.pinchAlDibujar && e.pointerType === 'touch' && ptrs.size) && this.wantsDraw && this.wantsDraw(e)) { e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch (err) {} this.drawId = e.pointerId; this.drawTouch = e.pointerType === 'touch'; this._dp = { x: e.clientX, y: e.clientY }; this.onDraw('start', ...pt(e)); return; }
       try { canvas.setPointerCapture(e.pointerId); } catch (err) {} ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; canvas.classList.add('drag'); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); mid0 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; clearTimeout(this._aimT); this.aim = null; }
       // V73: al dibujar con el dedo, mantener presionado muestra una lupa; se arrastra para afinar y al soltar se pone el vértice
       clearTimeout(this._aimT); this.aim = null;
@@ -3947,7 +3983,7 @@ class PlanView {
     canvas.addEventListener('pointermove', e => {
       if (e.pointerType === 'pen' && !e.buttons && !ptrs.size && this.drawId == null) { const r0 = canvas.getBoundingClientRect(); this.hov = { px: e.clientX - r0.left, py: e.clientY - r0.top }; this.draw(); }
       else if (e.pointerType === 'pen' && this.hov && e.buttons) { this.hov = null; }
-      if (this.drawId === e.pointerId) { (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach(ev => this.onDraw('move', ...pt(ev))); return; }
+      if (this.drawId === e.pointerId) { this._dp = { x: e.clientX, y: e.clientY }; (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach(ev => this.onDraw('move', ...pt(ev))); return; }
       if (this.drawId != null) return;
       const r = canvas.getBoundingClientRect();
       if (this.onMove) this.onMove(this.wx(e.clientX - r.left), this.wy(e.clientY - r.top));
@@ -5046,6 +5082,63 @@ $('limList').addEventListener('click', async e => {
   const arr = prev.filter(l => l.file !== b.dataset.delfile);
   await saveLimites(arr, prev); await loadLimits(); t2.shapes = t2.shapes.filter(s => !s.lim || t2.lims.some(l => l.id === s.lim)); selectFromShapes(); computeT2(); pv.draw();
 });
+/* V151: el _C de MinePlan a veces trae un bloque dibujado solo con una línea abierta que se apoya en los bordes de los bloques vecinos
+   (p. ej. S26-5-658-016: el bloque F es la franja entre una polilínea abierta y el borde del bloque G). Aquí se arman esas caras cerradas
+   para que el bloque tenga su polígono. Solo se agregan huecos limitados en parte por una línea abierta y que no estén dentro de otro bloque. */
+function cerrarHuecosC(polys) {
+  try {
+    const cer = polys.filter(p => p.closed && p.pts.length >= 3), abi = polys.filter(p => !p.closed && p.pts.length >= 2);
+    if (!abi.length || !cer.length) return polys;
+    const TOL = 0.05, V = [], idx = new Map();
+    const vid = (x, y) => { const k = Math.round(x / TOL) + ',' + Math.round(y / TOL); for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) { const kk = (Math.round(x / TOL) + dx) + ',' + (Math.round(y / TOL) + dy); if (idx.has(kk)) return idx.get(kk); } V.push({ x, y }); idx.set(k, V.length - 1); return V.length - 1; };
+    const segs = [];
+    const add = (pts, cerrado, abierta) => { const n = pts.length; for (let i = 0; i < (cerrado ? n : n - 1); i++) { const a = pts[i], b = pts[(i + 1) % n]; if (Math.hypot(b.x - a.x, b.y - a.y) > TOL) segs.push({ a, b, abierta }); } };
+    cer.forEach(p => add(p.pts, true, false)); abi.forEach(p => add(p.pts, false, true));
+    if (segs.length > 4000) return polys;
+    // cortar cada tramo en los cruces y en los vértices que caen sobre él
+    const pts0 = []; segs.forEach(s => { pts0.push(s.a, s.b); });
+    const aristas = new Map();
+    segs.forEach((s, si) => {
+      const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, L2 = dx * dx + dy * dy, L = Math.sqrt(L2), ts = [0, 1];
+      pts0.forEach(q => { const t = ((q.x - s.a.x) * dx + (q.y - s.a.y) * dy) / L2; if (t <= 1e-9 || t >= 1 - 1e-9) return; const d = Math.abs((q.x - s.a.x) * dy - (q.y - s.a.y) * dx) / L; if (d < TOL) ts.push(t); });
+      segs.forEach((o, oi) => { if (oi === si) return; const ex = o.b.x - o.a.x, ey = o.b.y - o.a.y, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-12) return; const t = ((o.a.x - s.a.x) * ey - (o.a.y - s.a.y) * ex) / den, u = ((o.a.x - s.a.x) * dy - (o.a.y - s.a.y) * dx) / den; if (t > 1e-9 && t < 1 - 1e-9 && u > -1e-9 && u < 1 + 1e-9) ts.push(t); });
+      ts.sort((p, q) => p - q);
+      let prev = vid(s.a.x, s.a.y);
+      for (let k = 1; k < ts.length; k++) { const t = ts[k]; const v = k === ts.length - 1 ? vid(s.b.x, s.b.y) : vid(s.a.x + dx * t, s.a.y + dy * t); if (v === prev) continue; const key = prev < v ? prev + '-' + v : v + '-' + prev; const e = aristas.get(key); if (e) e.abierta = e.abierta || s.abierta; else aristas.set(key, { u: prev, v, abierta: s.abierta }); prev = v; }
+    });
+    // medias aristas ordenadas por ángulo alrededor de cada vértice
+    const sal = V.map(() => []);
+    aristas.forEach(e => { sal[e.u].push({ to: e.v, e }); sal[e.v].push({ to: e.u, e }); });
+    sal.forEach((l, i) => { l.forEach(h => { h.ang = Math.atan2(V[h.to].y - V[i].y, V[h.to].x - V[i].x); }); l.sort((p, q) => p.ang - q.ang); });
+    const visto = new Set(), caras = [];
+    for (let i = 0; i < V.length; i++) for (const h0 of sal[i]) {
+      if (visto.has(i + '>' + h0.to)) continue;
+      const cara = [], vs = []; let u = i, h = h0, abierta = false, ok = true;
+      for (let g = 0; g < 5000; g++) {
+        const k = u + '>' + h.to; if (visto.has(k)) { ok = k === i + '>' + h0.to; break; }
+        visto.add(k); vs.push(u); if (h.e.abierta) abierta = true;
+        const v = h.to, l = sal[v]; const j = l.findIndex(x => x.to === u);
+        const nx = l[(j - 1 + l.length) % l.length]; // siguiente en sentido horario desde la arista de vuelta → cara a la izquierda
+        u = v; h = nx;
+      }
+      if (!ok || vs.length < 3) continue;
+      const P = vs.map(k => ({ x: V[k].x, y: V[k].y }));
+      let a2 = 0; for (let k = 0, j = P.length - 1; k < P.length; j = k++) a2 += (P[j].x - P[k].x) * (P[j].y + P[k].y);
+      caras.push({ P, area: a2 / 2, abierta });
+    }
+    const nuevos = [];
+    caras.forEach(c => {
+      if (!c.abierta || c.area < 20) return; // cara interior (antihoraria) con algún borde de línea abierta
+      // un punto interior: centroide o, si cae fuera, el medio de un corte horizontal
+      let ip = null; const cx = c.P.reduce((s, q) => s + q.x, 0) / c.P.length, cy = c.P.reduce((s, q) => s + q.y, 0) / c.P.length;
+      if (pointInPoly(cx, cy, c.P)) ip = { x: cx, y: cy };
+      else { const ys = c.P.map(q => q.y), y0 = Math.min(...ys), y1 = Math.max(...ys); for (let f = 1; f < 20 && !ip; f++) { const y = y0 + (y1 - y0) * f / 20, xs = []; for (let k = 0, j = c.P.length - 1; k < c.P.length; j = k++) { const a = c.P[j], b = c.P[k]; if ((a.y > y) !== (b.y > y)) xs.push(a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y)); } xs.sort((p, q) => p - q); for (let k = 0; k + 1 < xs.length; k += 2) if (xs[k + 1] - xs[k] > 0.3) { ip = { x: (xs[k] + xs[k + 1]) / 2, y }; break; } } }
+      if (!ip || cer.some(p => pointInPoly(ip.x, ip.y, p.pts))) return;
+      nuevos.push({ layer: cer[0].layer, name: '', pts: c.P, closed: true, armado: true });
+    });
+    return nuevos.length ? polys.concat(nuevos) : polys;
+  } catch (e) { return polys; }
+}
 async function addLimitFiles(files) {
   const msg = $('limMsg'); const added = [], errs = [];
   t2._proyFoco = new Set(files.map(f => ((f.name.match(/S\d{2}-[0-9A-Z]+-\d+-\d+/i) || [''])[0]).toUpperCase()).filter(Boolean));
@@ -5055,7 +5148,7 @@ async function addLimitFiles(files) {
     try {
       let polys = [];
       if (/\.dwg$/i.test(f.name)) { errs.push(`${f.name}: el DWG no se puede leer directo; en AutoCAD guárdalo como DXF (GUARDARCOMO > DXF).`); continue; }
-      if (/\.dxf$/i.test(f.name)) polys = parseDXFPolylines(decodeBytes(await f.arrayBuffer()));
+      if (/\.dxf$/i.test(f.name)) { polys = parseDXFPolylines(decodeBytes(await f.arrayBuffer())); if (/_C\.dxf$/i.test(f.name)) polys = cerrarHuecosC(polys); }
       else { const tabs = await readTables(f); for (const tb of tabs) { polys = parseCSVPolylines(tb.csv); if (polys.length) break; } }
       if (!polys.length) { errs.push(`${f.name}: no encontré polilíneas (en DXF deben ser polilíneas de 3 o más vértices).`); continue; }
       const keep = arr.filter(l => l.file !== f.name); arr.length = 0; arr.push(...keep);
@@ -5336,7 +5429,8 @@ if (ES_APP) {
   });
   $('histCards').addEventListener('click', e => { const b = e.target.closest('button[data-act="view"]'); if (b && t2.viewing) appTab('avance'); });
   let ini = 'avance'; try { ini = localStorage.getItem('bhl-apptab') || 'avance'; } catch (e) {}
-  appTab(ini);
+  // V142: la pestaña 3D se abre cuando YA terminó de cargar todo el código (antes se llamaba a v3Mostrar() cuando v3 y pm aún no existían y el 3D quedaba en negro)
+  if (ini === '3d') { appTab('avance'); setTimeout(() => appTab('3d'), 0); } else appTab(ini);
 }
 
 // ===== Pestaña 1: ver proyectos guardados (solo vista / impresión) =====
@@ -6848,6 +6942,9 @@ async function topoNube() {
   if (typeof sync === 'undefined' || !sync.session || sync.mode === 'mcp' || !navigator.onLine) return;
   if (topo.nubeBusy && Date.now() - (topo._busyDesde || 0) < 6 * 60000) return; // V104: si una descarga se colgó, a los 6 min se vuelve a intentar
   topo.nubeBusy = true; topo._busyDesde = Date.now(); let cambio = false;
+  /* V145: si este equipo venía usando la topografía más nueva de su mina (o es la primera vez con esta versión), pasa solo a la nueva cuando llega */
+  let siguia = false, act0m = '';
+  try { const a0 = topo.lista.find(m => m.id === topo.act); act0m = a0 ? minaDe(a0) : ''; const ult0 = a0 ? topo.lista.filter(m => minaDe(m) === act0m).reduce((x, m) => (m.fecha > x ? m.fecha : x), '') : ''; siguia = !a0 || a0.fecha >= ult0 || localStorage.getItem('bhl-topo-v145') !== '1'; } catch (e) {}
   try {
     const rem = (await rest.rpc('bhl_topo_lista', {}, 60000)) || [];
     const remIds = new Set(rem.map(r => r.id)), ocultas = new Set((await idbGet('topos-ocultas')) || []);
@@ -6871,6 +6968,22 @@ async function topoNube() {
       m.nube = true; m.kb = Math.round(pk.data.length / 1024); cambio = true;
     }
     // 3) bajar las más recientes que falten en este equipo
+    /* V147: si alguien volvió a subir una topografía con el mismo nombre/id (versión corregida), este equipo la vuelve a bajar; antes se quedaba con la vieja */
+    const rm = new Map(rem.map(r => [r.id, r])), viejas = [];
+    for (const m of topo.lista) {
+      const r = rm.get(m.id); if (!r || !r.updated_at) continue;
+      const mr0 = (r.meta && r.meta.mina) || topoMina(r.nombre);
+      if (!m.upd) { if (m.cargada && Date.parse(m.cargada) < Date.parse(r.updated_at) - 60000 && topo.lista.filter(o => minaDe(o) === mr0 && o.fecha > m.fecha).length < TOPO_POR_MINA) viejas.push([m, r]); else { m.upd = r.updated_at; cambio = true; } }
+      else if (m.upd !== r.updated_at) viejas.push([m, r]);
+    }
+    for (const [m, r] of viejas) {
+      const data = await topoBajarTrozos(r, 0, 1); if (!data) continue;
+      const u8 = b64A(data); if (!(await topoGuardarPaquete(r.id, r.meta, u8))) throw new Error('No hay espacio en este equipo para guardar la topografía.');
+      Object.assign(m, { nT: r.meta.nT, x0: r.meta.x0, y0: r.meta.y0, cel: r.meta.cel, W: r.meta.W, H: r.meta.H, kb: Math.round((r.bytes || 0) / 1024), cargada: new Date().toISOString(), upd: r.updated_at, fecha: String(r.fecha).slice(0, 10) });
+      topo.dems.delete(m.id); topo.img.delete(m.id);
+      try { if (typeof topoHD !== 'undefined') { topoHD.cache.delete(m.id); await idbSet('topohd:' + m.id, null); await idbSet('topohdc:' + m.id, null); } } catch (e) {}
+      cambio = true;
+    }
     const tengo = new Set(topo.lista.map(m => m.id));
     const faltan0 = rem.filter(r => !tengo.has(r.id) && !ocultas.has(r.id));
     /* V135: primero la más nueva de cada mina (la que se usa a diario) y recién después las anteriores */
@@ -6884,7 +6997,7 @@ async function topoNube() {
       if (typeof window.bhlProgreso === 'function') window.bhlProgreso('Topografías', hechas, total);
       const data = await topoBajarTrozos(r, hechas, total); if (!data) { hechas++; continue; }
       { const u8 = b64A(data); if (!(await topoGuardarPaquete(r.id, r.meta, u8))) throw new Error('No hay espacio en este equipo para guardar la topografía.'); }
-      topo.lista.push({ id: r.id, nombre: r.nombre, fecha: String(r.fecha).slice(0, 10), mina: mr, nube: true, de: r.mio ? '' : r.de, nT: r.meta.nT, x0: r.meta.x0, y0: r.meta.y0, cel: r.meta.cel, W: r.meta.W, H: r.meta.H, kb: Math.round((r.bytes || 0) / 1024), cargada: new Date().toISOString() });
+      topo.lista.push({ id: r.id, nombre: r.nombre, fecha: String(r.fecha).slice(0, 10), mina: mr, nube: true, upd: r.updated_at, de: r.mio ? '' : r.de, nT: r.meta.nT, x0: r.meta.x0, y0: r.meta.y0, cel: r.meta.cel, W: r.meta.W, H: r.meta.H, kb: Math.round((r.bytes || 0) / 1024), cargada: new Date().toISOString() });
       cambio = true; hechas++;
       /* cada topografía queda disponible apenas baja, sin esperar a las demás */
       try { await idbSet('topos', topo.lista); topoDefaults(); if (topo.act && !topo.dems.has(topo.act)) await topoDem(topo.act); topoPintar(); pv.draw(); } catch (e) {}
@@ -6893,6 +7006,14 @@ async function topoNube() {
   } catch (e) { console.warn('topos nube', e); try { if (!/Sin conexi|muy lenta/i.test(e && e.message || '')) errorRemoto('topos', e); } catch (e2) {} }
   finally {
     topo.nubeBusy = false; setTimeout(() => { try { topoCompactar(); } catch (e) {} }, 4000);
+    try {
+      if (siguia && topo.lista.length) {
+        const act = topo.lista.find(m => m.id === topo.act), mn = act ? minaDe(act) : act0m;
+        const nuevo = topo.lista.filter(m => !mn || minaDe(m) === mn).sort((p, q) => (p.fecha < q.fecha ? 1 : p.fecha > q.fecha ? -1 : 0))[0];
+        if (nuevo && nuevo.id !== topo.act && (!act || nuevo.fecha > act.fecha)) { topo.ant = topo.act; topo.act = nuevo.id; cambio = true; }
+      }
+      localStorage.setItem('bhl-topo-v145', '1');
+    } catch (e) {}
     if (cambio) {
       await topoRecortar();
       await idbSet('topos', topo.lista); topoDefaults();
@@ -7377,9 +7498,18 @@ function v3Eventos(cv) {
   // ---- dedo: 1 dedo gira, 2 dedos acercan/alejan y mueven, toque corto elige taladro ----
   let tp = null, tmov = 0, tmulti = false;
   const pos = ts => [...ts].map(t => ({ id: t.identifier, x: t.clientX, y: t.clientY }));
-  cv.addEventListener('touchstart', e => { if (stylus(e)) return; e.preventDefault(); if (e.touches.length === 1) { tmov = 0; tmulti = false; } else tmulti = true; tp = pos(e.touches); }, { passive: false });
+  // V143: con «Tinta» y el dedo activado, 1 dedo pinta sobre el terreno y 2 dedos mueven / hacen zoom (iPhone)
+  let pint = false; const tintaDedo = () => { const T = window.TINTA; return T && T.on && T.dedo && T.pen3 ? T : null; };
+  cv.addEventListener('touchstart', e => {
+    if (stylus(e)) return; e.preventDefault();
+    const T = tintaDedo(), r = cv.getBoundingClientRect();
+    if (T && e.touches.length === 1) { const t = e.touches[0]; pint = true; tmov = 999; tmulti = false; tp = pos(e.touches); T.pen3.down(t.clientX - r.left, t.clientY - r.top, 'dedo'); return; }
+    if (pint && e.touches.length >= 2) { pint = false; try { const T2 = window.TINTA; if (T2.cur && T2.cur.p && T2.cur.p.length <= 3) T2.pen3.cancel(); else T2.pen3.up(); } catch (er) {} }
+    if (e.touches.length === 1) { tmov = 0; tmulti = false; } else tmulti = true; tp = pos(e.touches);
+  }, { passive: false });
   cv.addEventListener('touchmove', e => {
     if (stylus(e)) return; e.preventDefault(); const now = pos(e.touches); if (!tp || !now.length) return;
+    if (pint) { if (now.length === 1 && window.TINTA && window.TINTA.pen3) { const r = cv.getBoundingClientRect(); window.TINTA.pen3.move(now[0].x - r.left, now[0].y - r.top); tp = now; } return; }
     if (now.length === 1 && tp.length === 1) {
       const dx = now[0].x - tp[0].x, dy = now[0].y - tp[0].y; tmov += Math.abs(dx) + Math.abs(dy);
       c.yaw -= dx * 0.008; c.pitch = Math.max(0.08, Math.min(1.55, c.pitch + dy * 0.006));
@@ -7391,7 +7521,7 @@ function v3Eventos(cv) {
     }
     tp = now; v3Dibujar();
   }, { passive: false });
-  const tfin = e => { if (stylus(e)) return; e.preventDefault(); if (e.touches.length === 0) { if (!tmulti && tmov < 8 && e.type === 'touchend' && e.changedTouches.length) { const r = cv.getBoundingClientRect(), t = e.changedTouches[0]; v3Tocar(t.clientX - r.left, t.clientY - r.top); } tp = null; } else tp = pos(e.touches); };
+  const tfin = e => { if (stylus(e)) return; e.preventDefault(); if (pint) { if (e.touches.length === 0) { pint = false; try { window.TINTA.pen3.up(); } catch (er) {} tp = null; } return; } if (e.touches.length === 0) { if (!tmulti && tmov < 8 && e.type === 'touchend' && e.changedTouches.length) { const r = cv.getBoundingClientRect(), t = e.changedTouches[0]; v3Tocar(t.clientX - r.left, t.clientY - r.top); } tp = null; } else tp = pos(e.touches); };
   cv.addEventListener('touchend', tfin, { passive: false }); cv.addEventListener('touchcancel', tfin, { passive: false });
   cv.addEventListener('wheel', e => { e.preventDefault(); c.dist = Math.max(15, Math.min(v3.span * 6, c.dist * Math.exp(e.deltaY * 0.0015))); v3Dibujar(); }, { passive: false });
   window.addEventListener('resize', () => { if (v3Vis()) v3Dibujar(); });
@@ -7407,11 +7537,19 @@ function v3LeyendaMinado() {
  const esquema=PM_ESQ[pm.esq];box.hidden=false;
  box.innerHTML='<b>'+esc(pm.esq==='m'?'Material M1–M5 · S/FeS':pm.esq==='cu'?'Ley de Cu (%)':pm.esq==='s100'?'S_100 (%)':pm.esq==='zn'?'Ley de Zn (%)':'Ley de Fe')+'</b>'+esquema.clases.map(c=>'<div style="display:flex;align-items:center;gap:6px;margin-top:3px"><i style="display:inline-block;flex:none;width:11px;height:11px;border-radius:2px;background:'+esc(c.col)+'"></i><span>'+esc(c.nom)+(c.sub?' · '+esc(c.sub):'')+'</span></div>').join('');
 }
+// V142: avisos DENTRO del recuadro del 3D (antes el texto salía debajo y se veía solo una pantalla negra)
+function v3Aviso(txt) {
+  const w = $('v3dWrap'); if (!w) return; let el = $('v3dAviso');
+  if (!el) { el = document.createElement('div'); el.id = 'v3dAviso'; el.style.cssText = 'position:absolute;left:0;right:0;top:42%;z-index:5;pointer-events:none;text-align:center;color:#cfd6dc;font:600 .95rem system-ui,sans-serif;padding:0 28px;line-height:1.4'; w.appendChild(el); }
+  el.textContent = txt || ''; el.hidden = !txt;
+}
 async function v3Mostrar() {
   v3LeyendaMinado();
+  v3Aviso('Preparando la vista 3D…');
   $('v3dMsg').textContent = 'Preparando la vista 3D…';
   try { if (typeof refreshT2 === 'function' && !t2.holes.length && t2.selIds && t2.selIds.size) refreshT2(); } catch (e) {}
-  try { await v3Construir(); } catch (e) { $('v3dMsg').innerHTML = `<span class="errc">No se pudo armar la vista 3D: ${esc(e.message)}</span>`; }
+  try { await v3Construir(); } catch (e) { $('v3dMsg').innerHTML = `<span class="errc">No se pudo armar la vista 3D: ${esc(e.message)}</span>`; v3Aviso('No se pudo armar la vista 3D: ' + e.message); }
+  if (v3.built) v3Aviso(''); else if (!$('v3dMsg').querySelector('.errc')) v3Aviso(t2.holes.length || (t2.selIds && t2.selIds.size) ? 'Preparando la vista 3D…' : (topo.lista && topo.lista.length ? 'Marca uno o más proyectos (pestaña Avance o Proyectos) para verlos en 3D.' : 'Todavía no hay topografía en este equipo. Se baja sola al tener internet, o súbela con «Cargar archivos».'));
   const tl = $('v3dTopo'); if (tl) tl.textContent = v3.sinCobertura ? 'Sin topografía que cubra estos proyectos' : v3.topoId ? (() => { const m = topo.lista.find(t => t.id === v3.topoId); return m ? `⛰ ${fmtDate(m.fecha)} · ${m.nombre}` : ''; })() : 'Sin topografía';
 }
 (() => {
@@ -7474,10 +7612,12 @@ function v3Guardar() { try { localStorage.setItem('bhl-3d-sel', JSON.stringify([
 function v3PonerFiltros(m, n) { $('fMina').value = m; fillFilters(); $('fNivel').value = n; }
 function v3Entrar() {
   if (v3On) return;
+  if (!t2.selIds) { t2.selIds = new Set(); t2._selPend = true; } // V144: nunca null (antes fallaba con «t2.selIds.has» en el iPhone)
   v3Ind.g2 = { sel: t2.selIds, fm: $('fMina').value, fn: $('fNivel').value };
-  if (!v3Ind.sel) { v3Ind.sel = new Set(t2.selIds); v3Ind.fm = v3Ind.g2.fm; v3Ind.fn = v3Ind.g2.fn; } // la primera vez parte de lo que había en el plano
+  // V142: si la app abre directo en 3D, la biblioteca aún no cargó (t2.selIds es null): no se inventa una selección vacía; loadLibrary la restaura
+  if (!v3Ind.sel && t2.selIds) { v3Ind.sel = new Set(t2.selIds); v3Ind.fm = v3Ind.g2.fm; v3Ind.fn = v3Ind.g2.fn; } // la primera vez parte de lo que había en el plano
   v3On = true; t2.selIds = v3Ind.sel; v3PonerFiltros(v3Ind.fm, v3Ind.fn);
-  t2.fitted = false; refreshT2();
+  t2.fitted = false; if (t2.selIds) refreshT2();
 }
 function v3Salir() {
   if (!v3On) return;
@@ -9518,7 +9658,10 @@ body.app #plCerrar,body.app #btnPila{display:none}
   if (!wrap || typeof pv === 'undefined') return;
   let strokes = []; try { strokes = JSON.parse(localStorage.getItem(LS) || '[]') || []; } catch (e) { strokes = []; }
   // trazo = { c: color, w: grosor en px, p: [[x, y], ...] } en coordenadas del mundo: el mismo trazo se ve en el plano y en el 3D (pegado al terreno)
-  const S = { on: false, show: true, col: COLS[0], w: 4, borra: false, dedo: false, cur: null, pend: false, hist: [] };
+  // V143: en el iPhone (sin Apple Pencil) el dedo pinta por defecto; 2 dedos mueven y hacen zoom. La elección se recuerda.
+  const CELU = (() => { try { return /iPhone|iPod/.test(navigator.userAgent) || (/Android/.test(navigator.userAgent) && Math.min(screen.width, screen.height) < 600); } catch (e) { return false; } })();
+  let dedo0 = CELU; try { const g = localStorage.getItem('bhl-tinta-dedo'); if (g === '1') dedo0 = true; else if (g === '0') dedo0 = false; } catch (e) {}
+  const S = { on: false, show: true, col: COLS[0], w: 4, borra: false, dedo: dedo0, cur: null, pend: false, hist: [] };
   const guardar = () => { try { localStorage.setItem(LS, JSON.stringify(strokes)); } catch (e) {} };
   const en3d = () => { try { return typeof v3Vis === 'function' && v3Vis() && !!w3 && w3.offsetParent !== null; } catch (e) { return false; } };
   const redib = () => { try { pv.draw(); } catch (e) {} if (w3) { try { v3Dibujar(); } catch (e) {} } };
@@ -9532,15 +9675,16 @@ body.app #plCerrar,body.app #btnPila{display:none}
 .tinta-pan .tw{display:inline-flex;align-items:center;justify-content:center;width:42px}
 .cadwrap.tinta-on .inplan{display:none!important}
 .tinta-pan .tw i{display:block;background:#fff;border-radius:50%}
+.tinta-pan .hint{flex-basis:100%;text-align:center;color:#aab4bc;font:600 .74rem system-ui,sans-serif;line-height:1.2}
 .tinta-pan .sep{width:1px;height:28px;background:#4a535b}
 .tinta-btn{position:absolute;z-index:7;right:12px;top:calc(46% - 58px);min-height:44px;padding:8px 12px;border-radius:9px;border:1px solid #4a535b;background:rgba(32,38,44,.92);color:#fff;font:700 .9rem system-ui,sans-serif;touch-action:manipulation}
 .tinta-btn[aria-pressed=true]{background:#ffd60a;color:#1a1500;border-color:#ffd60a}
 #btnTinta3{top:154px;right:auto;left:10px}`;
   document.head.appendChild(st);
 
-  const HTML = COLS.map(c => `<button type="button" class="tc" data-c="${c}" style="background:${c}" aria-label="color"></button>`).join('') + '<span class="sep"></span>'
+  const HTML = '<span class="hint"></span>' + COLS.map(c => `<button type="button" class="tc" data-c="${c}" style="background:${c}" aria-label="color"></button>`).join('') + '<span class="sep"></span>'
     + ANCH.map(w => `<button type="button" class="tw" data-w="${w}" aria-label="grosor"><i style="width:${w + 4}px;height:${w + 4}px"></i></button>`).join('') + '<span class="sep"></span>'
-    + '<button type="button" data-a="e" title="Borrar trazo">🧽</button><button type="button" data-a="u" title="Deshacer">↩</button><button type="button" data-a="v" title="Ocultar o mostrar">👁</button><button type="button" data-a="f" title="Dibujar también con el dedo">☝</button><button type="button" data-a="x" title="Borrar todo">🗑</button><button type="button" data-a="ok" title="Listo" style="background:#ffd60a;color:#1a1500">✓</button>';
+    + '<button type="button" data-a="e" title="Borrar trazo">🧽</button><button type="button" data-a="u" title="Deshacer">↩</button><button type="button" data-a="v" title="Ocultar o mostrar">👁</button><button type="button" data-a="f" title="Dedo: pintar o mover">☝</button><button type="button" data-a="x" title="Borrar todo">🗑</button><button type="button" data-a="ok" title="Listo" style="background:#ffd60a;color:#1a1500">✓</button>';
   const hechos = [];
   const montar = (host, idBtn) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'tinta-btn'; if (idBtn) b.id = idBtn; b.textContent = '🖍 Tinta'; b.setAttribute('aria-pressed', 'false'); b.title = 'Dibujar encima (no calcula nada)';
@@ -9554,7 +9698,7 @@ body.app #plCerrar,body.app #btnPila{display:none}
       else if (x.dataset.a === 'e') S.borra = !S.borra;
       else if (x.dataset.a === 'u') { const h = S.hist.pop(); if (h) { if (h.add) strokes = strokes.filter(s => s !== h.add); else if (h.del) strokes.push(...h.del); guardar(); } }
       else if (x.dataset.a === 'v') S.show = !S.show;
-      else if (x.dataset.a === 'f') S.dedo = !S.dedo;
+      else if (x.dataset.a === 'f') { S.dedo = !S.dedo; try { localStorage.setItem('bhl-tinta-dedo', S.dedo ? '1' : '0'); } catch (e) {} }
       else if (x.dataset.a === 'x') { if (strokes.length && confirm('¿Borrar todos los trazos de tinta?')) { S.hist.push({ del: strokes.slice() }); strokes = []; guardar(); } }
       else if (x.dataset.a === 'ok') { setOn(false); return; }
       pinta(); redib();
@@ -9566,6 +9710,7 @@ body.app #plCerrar,body.app #btnPila{display:none}
     pan.querySelector('[data-a=e]').setAttribute('aria-pressed', String(S.borra));
     pan.querySelector('[data-a=v]').setAttribute('aria-pressed', String(!S.show));
     pan.querySelector('[data-a=f]').setAttribute('aria-pressed', String(S.dedo));
+    const h = pan.querySelector('.hint'); if (h) { h.textContent = S.dedo ? '☝ 1 dedo pinta · 2 dedos mueven y hacen zoom' : '☝ Apagado: el dedo mueve · pinta con el lápiz o activa ☝'; h.hidden = !CELU && !S.dedo; }
     b.setAttribute('aria-pressed', String(S.on));
   });
   const setOn = on => { S.on = on; if (on) S.show = true; hechos.forEach(({ pan, host }) => { pan.hidden = !on; host.classList.toggle('tinta-on', on); }); pinta(); redib(); };
@@ -9574,6 +9719,7 @@ body.app #plCerrar,body.app #btnPila{display:none}
 
   // ---------- plano ----------
   // el lápiz (o el ratón) dibuja; el dedo sigue moviendo y haciendo zoom, salvo que se active «Dedo»
+  pv.pinchAlDibujar = true;
   const w0 = pv.wantsDraw, d0 = pv.onDraw;
   pv.wantsDraw = e => { if (S.on && (e.pointerType !== 'touch' || S.dedo)) { S.pend = true; return true; } S.pend = false; return w0 ? w0(e) : false; };
   const cerca = (s, x, y, r) => { const r2 = r * r; return s.p.some((q, i) => { if ((q[0] - x) ** 2 + (q[1] - y) ** 2 < r2) return true; if (!i) return false; const a = s.p[i - 1], dx = q[0] - a[0], dy = q[1] - a[1], L = dx * dx + dy * dy; if (!L) return false; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)); return (a[0] + t * dx - x) ** 2 + (a[1] + t * dy - y) ** 2 < r2; }); };
@@ -9582,10 +9728,11 @@ body.app #plCerrar,body.app #btnPila{display:none}
   const nuevo = (x, y) => ({ c: S.col, w: S.w, p: [[x, y]] });
   const cierra = c => { if (c && !c.borra && c.p.length) { if (c.p.length === 1) c.p.push([c.p[0][0] + .01, c.p[0][1]]); strokes.push(c); S.hist.push({ add: c }); if (S.hist.length > 60) S.hist.shift(); guardar(); } };
   pv.onDraw = (fase, x, y) => {
+    if (fase === 'end2' && !S.cur) return;
     if (!S.pend && !S.cur) return d0 && d0(fase, x, y);
     if (fase === 'start') { S.pend = false; if (S.borra) { S.cur = { borra: true }; borrarEn(x, y); } else S.cur = nuevo(x, y); }
     else if (fase === 'move' && S.cur) { if (S.cur.borra) borrarEn(x, y); else { const a = S.cur.p[S.cur.p.length - 1]; if (Math.hypot(x - a[0], y - a[1]) * pv.v.s >= 1.2) S.cur.p.push([x, y]); } }
-    else if (fase === 'end') { const c = S.cur; S.cur = null; cierra(c); redib(); return; }
+    else if (fase === 'end' || fase === 'end2') { const c = S.cur; S.cur = null; if (!(fase === 'end2' && c && c.p && c.p.length <= 3)) cierra(c); redib(); return; } // end2: llegó un 2.º dedo; si era solo un toque se descarta
     pv.draw(); if (w3 && en3d()) { try { v3Dibujar(); } catch (e) {} }
   };
   const trazo = (ctx, v, s) => {
@@ -9929,7 +10076,7 @@ const rest = {
   },
   /* V138: toda consulta tiene tiempo máximo (antes una conexión colgada dejaba la sincronización congelada) y las lecturas se reintentan solas */
   async rpc(fn, body, ms) {
-    const lectura = /^(bhl_pull|bhl_topo_lista|bhl_foto_lista|bhl_compartidos|bhl_compartidos_firma|bhl_compartidos_desde|bhl_compartidos_pagina|bhl_topo_dato|bhl_topo_hd)$/.test(fn);
+    const lectura = /^(bhl_pull|bhl_pull_pagina|bhl_topo_lista|bhl_foto_lista|bhl_compartidos|bhl_compartidos_firma|bhl_compartidos_desde|bhl_compartidos_pagina|bhl_topo_dato|bhl_topo_hd)$/.test(fn);
     const plazo = ms || (fn === 'bhl_pull' || fn === 'bhl_push' || fn === 'bhl_push_equipo' ? 120000 : 60000), n = lectura ? 3 : 1;
     for (let i = 0; ; i++) {
       try { return await rest._rpc1(fn, body, plazo); }
@@ -10202,9 +10349,33 @@ async function subirLote(T, store, part) {
   for (const r of part) { const k = aceptadas(await T.push(SYNC.tables[store], [{ id: r.id, data: limpio(r) }])); if (k === 0) rech.push(r); }
   return rech;
 }
+/* V149: la bajada desde la nube va por páginas chicas. Antes todo venía en una sola consulta (≈8 MB, 14 s) y la nube la cortaba a los 8 s:
+   un equipo nuevo, o que cerró sesión, NUNCA terminaba de bajar sus proyectos y se quedaba vacío o desactualizado. */
+async function pullPaginado(desde) {
+  const out = { now: null, proyectos: [], avances: [], limites: [] }, TAM = { proyectos: 40, avances: 300, limites: 300 };
+  let total = 0;
+  try {
+    for (const tb of ['proyectos', 'avances', 'limites']) {
+      let u = null, id = null;
+      for (let g = 0; g < 2000; g++) {
+        const r = await rest.rpc('bhl_pull_pagina', { p_since: desde, p_tabla: tb, p_desde_upd: u, p_desde_id: id, p_limit: TAM[tb] }, 60000);
+        if (!r || !Array.isArray(r.filas)) throw new Error('Respuesta vacía de la nube; se reintenta.');
+        if (!out.now) out.now = r.now;
+        out[tb].push(...r.filas); total += r.filas.length;
+        if (total > 60 && typeof window.bhlProgreso === 'function') window.bhlProgreso('Sincronizando', total, total + (r.mas ? TAM[tb] : 0));
+        if (!r.mas || !r.filas.length) break;
+        const ult = r.filas[r.filas.length - 1]; u = ult.u; id = ult.id;
+      }
+    }
+  } catch (e) {
+    if (/bhl_pull_pagina|does not exist|PGRST202|not find/i.test((e && e.message) || '')) return await rest.pull(desde); /* nube sin la función nueva */
+    throw e;
+  } finally { if (total > 60 && typeof window.bhlProgreso === 'function') window.bhlProgreso(null); }
+  return out;
+}
 async function sincronizar() {
   if (!sync.on) return;
-  if (sync.busy) { if (Date.now() - (sync._busyDesde || 0) > 4 * 60000) { sync.busy = false; try { errorRemoto('sync-colgada', new Error('La sincronización llevaba más de 4 min sin terminar; se reinició.')); } catch (e) {} } else { sync.again = true; return; } }
+  if (sync.busy) { if (Date.now() - (sync._busyDesde || 0) > 10 * 60000) { sync.busy = false; try { errorRemoto('sync-colgada', new Error('La sincronización llevaba más de 10 min sin terminar; se reinició.')); } catch (e) {} } else { sync.again = true; return; } }
   if (!navigator.onLine) { pintarSync('offline'); return; }
   sync.busy = true; sync._busyDesde = Date.now(); await contarPend(); pintarSync('busy');
   const T = transporte();
@@ -10212,8 +10383,9 @@ async function sincronizar() {
     let cambios = 0, nuevosConf = 0;
     // 1) V44: PRIMERO bajar lo de los otros equipos y detectar conflictos con lo que este equipo aún no subió
     const since = (await idbGet('bhl-since')) || '1970-01-01T00:00:00Z';
-    const desde = new Date(new Date(since).getTime() - 5000).toISOString();
-    const t0 = Date.now(); const res = await T.pull(desde); const t1 = Date.now();
+    const desde = new Date(new Date(since).getTime() - 180000).toISOString(); /* V145: 3 min de margen (antes 5 s): un cambio que tardó en confirmarse en la nube ya no se pierde */
+    const t0 = Date.now(); const res = T === rest ? await pullPaginado(desde) : await T.pull(desde); const t1 = Date.now();
+    if (!res || typeof res !== 'object') throw new Error('Conexión muy lenta: la nube no devolvió datos; se reintenta.'); // V144: antes fallaba con «res.now» de null
     if (res.now) ajustarReloj(res.now, t0, t1);
     // ¿hay conflicto? local con cambios sin subir + la nube cambió desde la versión que este equipo conocía
     const choca = (loc, rm) => loc && loc._dirty && (loc._base != null ? rm !== loc._base : rm > (loc._mod || 0));
