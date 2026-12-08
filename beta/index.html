@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v158</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v159</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -10963,7 +10963,10 @@ body.esipad #v3dWrap.v3full #v3dPmLegend{top:calc(56px + env(safe-area-inset-top
 
 // ===== V156: Cuaderno (pizarra tipo GoodNotes): cuadernos con páginas, lápiz con presión, resaltador, borrador, texto, lazo, formas, fotos, plantillas (geología), pantallazos y PDF; sincronizado con la cuenta =====
 (() => {
-  const PW = 1240, PH = 1754; // hoja A4 (150 ppp)
+  let PW = 1240, PH = 1754; // hoja (150 ppp); por defecto A4 vertical
+  // V159: tamaño de hoja por página (A5, A4, A3, Carta, Oficio, Cuadrada; vertical u horizontal)
+  const TAMS = { A5: [874, 1240, 'A5'], A4: [1240, 1754, 'A4'], A3: [1754, 2480, 'A3'], Carta: [1275, 1650, 'Carta'], Oficio: [1275, 2100, 'Oficio'], Cuadrada: [1500, 1500, 'Cuadrada'] };
+  const fijarTam = pag => { const t = (pag && pag.tam) || 'A4v', d = TAMS[t.slice(0, -1)] || TAMS.A4, h = t.slice(-1) === 'h'; PW = h ? d[1] : d[0]; PH = h ? d[0] : d[1]; };
   const COLS = ['#1d1d1f', '#1f5fd1', '#d62d2d', '#1f9d55', '#e8a200'], ANCH = [2.5, 5, 10], TXT = { 2.5: 30, 5: 44, 10: 68 };
   const FONDOS = [['blanco', 'Blanco'], ['cuad', 'Cuadrícula'], ['lineas', 'Líneas'], ['puntos', 'Puntos'], ['mili', 'Milimetrado'], ['iso', 'Isométrico'], ['cornell', 'Cornell']];
   const FGEO = [['g_obs', 'Observación geológica'], ['g_mues', 'Registro de muestras'], ['g_sond', 'Registro de sondaje'], ['g_frente', 'Croquis de frente'], ['g_insp', 'Inspección']];
@@ -11013,7 +11016,7 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
 <span class="cu-g"><button type="button" data-a="pdf">📄 PDF</button><button type="button" data-a="nube" id="cuadNube" data-e="login" title="Sincronizar con tu cuenta">☁</button><button type="button" data-a="mas" title="Más opciones">⋯</button></span>
 <span id="cuadMsg"></span></div>
 <div id="cuadSub" hidden></div>
-<div id="cuadMas" hidden><label>Plantilla de esta página</label><select id="cuadFondo" aria-label="Fondo o plantilla de la página"><optgroup label="Papel">${FONDOS.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('')}</optgroup><optgroup label="Geología">${FGEO.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('')}</optgroup></select><button type="button" data-a="nuevoC">＋ Cuaderno nuevo</button><button type="button" data-a="renC">✎ Cambiar nombre del cuaderno</button><button type="button" data-a="borrP">🗑 Borrar esta página</button></div>
+<div id="cuadMas" hidden><label>Tamaño de hoja</label><span class="cu-g"><select id="cuadTam" aria-label="Tamaño de la hoja">${Object.keys(TAMS).map(k => `<option value="${k}">${k === 'A5' ? 'A5 (pequeña)' : k === 'A3' ? 'A3 (grande)' : k}</option>`).join('')}</select><select id="cuadOri" aria-label="Orientación"><option value="v">Vertical</option><option value="h">Horizontal</option></select></span><button type="button" data-a="tamTodas">📐 Aplicar este tamaño a todo el cuaderno</button><label>Plantilla de esta página</label><select id="cuadFondo" aria-label="Fondo o plantilla de la página"><optgroup label="Papel">${FONDOS.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('')}</optgroup><optgroup label="Geología">${FGEO.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('')}</optgroup></select><button type="button" data-a="nuevoC">＋ Cuaderno nuevo</button><button type="button" data-a="renC">✎ Cambiar nombre del cuaderno</button><button type="button" data-a="borrP">🗑 Borrar esta página</button></div>
 <canvas id="cuadCv"></canvas><textarea id="cuadTxt" hidden spellcheck="false" autocapitalize="sentences"></textarea>
 <input type="file" id="cuadFoto" accept="image/*" capture="environment" hidden><input type="file" id="cuadGal" accept="image/*" hidden>`;
   document.body.appendChild(dlg);
@@ -11049,7 +11052,7 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
   let tG = null;
   const guardarPag = () => { PAG.mod = Date.now(); IDX.suc[PAG.id] = 1; IDX.pg[PAG.id] = 1; IDX.vacio = false; clearTimeout(tG); const p = PAG; tG = setTimeout(() => { idbSet('cuad-p:' + p.id, p); guardarIdx(); }, 500); pedirSync(); };
   async function nuevaPag(dibujarYa) {
-    const c = cuadAct(), id = uid(), fondo = PAG ? PAG.fondo : 'cuad'; await idbSet('cuad-p:' + id, { id, fondo, items: [], mod: Date.now() });
+    const c = cuadAct(), id = uid(), fondo = PAG ? PAG.fondo : 'cuad'; await idbSet('cuad-p:' + id, { id, fondo, tam: PAG && PAG.tam, items: [], mod: Date.now() });
     c.pags.splice((IDX.pag || 0) + 1, 0, id); IDX.pg[id] = 1; IDX.suc[id] = 1; tocaC(c); await guardarIdx(); if (dibujarYa !== false) await abrirPag(IDX.pag + 1); return id;
   }
 
@@ -11068,6 +11071,10 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
   const caja = (g, x, y, w, h, et) => { g.save(); g.strokeStyle = '#8fa3b5'; g.lineWidth = 2; g.strokeRect(x, y, w, h); g.restore(); if (et) TX(g, et, x + 10, y + 17, 17, { c: '#5b7389', b: false }); };
   const rayas = (g, y0, y1, paso, x0, x1) => { g.save(); g.strokeStyle = '#c9d6e3'; g.lineWidth = 1; g.beginPath(); for (let y = y0; y <= y1; y += paso) { g.moveTo(x0, y); g.lineTo(x1, y); } g.stroke(); g.restore(); };
   function fondoDib(g, f) {
+    if ((f === 'cornell' || /^g_/.test(f)) && (PW !== 1240 || PH !== 1754)) { // plantillas diseñadas en A4: se escalan para caber en la hoja elegida
+      const w = PW, h = PH, k = Math.min(w / 1240, h / 1754); PW = 1240; PH = 1754; g.save(); g.translate((w - 1240 * k) / 2, (h - 1754 * k) / 2); g.scale(k, k);
+      try { fondoDib(g, f); } finally { g.restore(); PW = w; PH = h; } return;
+    }
     g.save(); g.strokeStyle = '#c9d6e3'; g.fillStyle = '#b8c4d0'; g.lineWidth = 1;
     if (f === 'cuad') { g.beginPath(); for (let x = 40; x < PW; x += 40) { g.moveTo(x, 0); g.lineTo(x, PH); } for (let y = 40; y < PH; y += 40) { g.moveTo(0, y); g.lineTo(PW, y); } g.globalAlpha = 0.6; g.stroke(); }
     else if (f === 'lineas') { g.beginPath(); for (let y = 140; y < PH - 40; y += 48) { g.moveTo(60, y); g.lineTo(PW - 60, y); } g.stroke(); g.strokeStyle = '#f2b8b8'; g.beginPath(); g.moveTo(120, 0); g.lineTo(120, PH); g.stroke(); }
@@ -11088,7 +11095,7 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
   // ---------- vista ----------
   const V = { s: 1, ox: 0, oy: 0 }; let dpr = 1;
   function tam() { dpr = Math.min(2, window.devicePixelRatio || 1); const r = cv.getBoundingClientRect(); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
-  function encajar() { const r = cv.getBoundingClientRect(); V.s = Math.min((r.width - 32) / PW, 3); V.ox = (r.width - PW * V.s) / 2; V.oy = 16; }
+  function encajar() { fijarTam(PAG); const r = cv.getBoundingClientRect(); V.s = Math.min((r.width - 32) / PW, 3); V.ox = (r.width - PW * V.s) / 2; V.oy = 16; }
   const aPag = (x, y) => [(x - V.ox) / V.s, (y - V.oy) / V.s];
   const imgs = new Map();
   const imgDe = it => { if (!it.src) return null; let im = imgs.get(it.id); if (!im || im._s !== it.src) { im = new Image(); im._s = it.src; im.onload = () => dibujar(); im.src = it.src; imgs.set(it.id, im); } return im; };
@@ -11184,7 +11191,7 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     g.restore();
   }
   function hoja(g, pag, omitir) { // dibuja la hoja en coordenadas de página
-    g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); fondoDib(g, pag.fondo);
+    fijarTam(pag); g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); fondoDib(g, pag.fondo);
     pag.items.forEach(it => { if (it !== omitir) dibItem(g, it); });
   }
 
@@ -11225,14 +11232,14 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
       if (sel.some(i => i.t !== 'img')) h += sepH + swatchesH();
       if (sel.some(i => i.t === 's' || i.t === 'sh')) h += sepH + anchosH();
       if (tx.length) h += `${sepH}<select data-ts aria-label="Tamaño del texto">${SIZES.concat(SIZES.includes(tx[0].s) ? [] : [Math.round(tx[0].s)]).sort((a, b) => a - b).map(z => `<option value="${z}"${z === (SIZES.includes(tx[0].s) ? tx[0].s : Math.round(tx[0].s)) ? ' selected' : ''}>${z}</option>`).join('')}</select><button type="button" data-sty="b"><b>B</b></button><button type="button" data-sty="i"><i>I</i></button><button type="button" data-s="editar">✎ Editar</button>`;
-      if (sel.length === 1 && sel[0].t === 'img') h += `${sepH}<button type="button" data-s="rotar">⟳ Girar 90°</button><button type="button" data-s="frente">⬆ Al frente</button><button type="button" data-s="atras">⬇ Al fondo</button><button type="button" data-s="pie">✎ Pie de foto</button>`;
+      if (sel.length === 1 && sel[0].t === 'img') h += `${sepH}<button type="button" data-s="achicar" aria-label="Achicar imagen">➖ Achicar</button><button type="button" data-s="agrandar" aria-label="Agrandar imagen">➕ Agrandar</button><button type="button" data-s="ancho">↔ Ancho de hoja</button><button type="button" data-s="rotar">⟳ Girar 90°</button><button type="button" data-s="frente">⬆ Al frente</button><button type="button" data-s="atras">⬇ Al fondo</button><button type="button" data-s="pie">✎ Pie de foto</button>`;
       return h + `${sepH}<button type="button" data-s="nada" aria-label="Quitar selección">✕</button>`;
     }
     return `<span class="hint">${t === 'mover' ? 'Toca un elemento para moverlo; arrastra la hoja para desplazarte' : 'Rodea con el lápiz lo que quieras seleccionar, o toca un elemento'}</span>`;
   }
   function pintarBarra() {
     const c = cuadAct(); q('#cuadSel').innerHTML = IDX.cuads.map(x => `<option value="${x.id}"${x.id === c.id ? ' selected' : ''}>📓 ${esc(x.nombre)}</option>`).join('');
-    q('#cuadPag').textContent = (IDX.pag + 1) + '/' + c.pags.length; q('#cuadFondo').value = PAG ? PAG.fondo : 'cuad';
+    q('#cuadPag').textContent = (IDX.pag + 1) + '/' + c.pags.length; q('#cuadFondo').value = PAG ? PAG.fondo : 'cuad'; { const t = (PAG && PAG.tam) || 'A4v'; q('#cuadTam').value = t.slice(0, -1); q('#cuadOri').value = t.slice(-1); }
     const grp = t => (t === 'lapiz' || t === 'resal') ? 'lapiz' : FORMAS.some(f => f[0] === t) ? 'linea' : t;
     bar.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(grp(S.tool) === b.dataset.t)));
     q('[data-a=pegar]').hidden = !clip.length;
@@ -11371,6 +11378,11 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     else if (a === 'cortar') { clip = sel.map(cl); memo(); PAG.items = PAG.items.filter(x => !sel.includes(x)); S.sel = []; guardarPag(); pintarBarra(); dibujar(); aviso('Cortado. Usa 📋 Pegar en esta u otra página.'); }
     else if (a === 'borrar') { memo(); PAG.items = PAG.items.filter(x => !sel.includes(x)); S.sel = []; guardarPag(); pintarBarra(); dibujar(); }
     else if (a === 'nada') { S.sel = []; pintarBarra(); dibujar(); }
+    else if (a === 'achicar' || a === 'agrandar' || a === 'ancho') {
+      memo(); sel.forEach(it => { if (it.t !== 'img') return; const cx = it.x + it.w / 2, cy = it.y + it.h / 2, r = it.h / it.w;
+        const w = a === 'ancho' ? PW - 80 : Math.max(40, Math.min(Math.max(PW, PH) * 1.5, it.w * (a === 'achicar' ? 0.8 : 1.25))); it.w = w; it.h = w * r;
+        if (a === 'ancho') { it.x = 40; it.y = Math.max(20, Math.min(it.y, PH - it.h - 20)); } else { it.x = cx - it.w / 2; it.y = cy - it.h / 2; } });
+      guardarPag(); dibujar(); }
     else if (a === 'rotar') { memo(); sel.forEach(it => { if (it.t === 'img') it.rot = ((it.rot || 0) + Math.PI / 2) % (2 * Math.PI); }); guardarPag(); dibujar(); }
     else if (a === 'frente') { memo(); PAG.items = PAG.items.filter(x => !sel.includes(x)).concat(sel); guardarPag(); dibujar(); }
     else if (a === 'atras') { memo(); PAG.items = sel.concat(PAG.items.filter(x => !sel.includes(x))); guardarPag(); dibujar(); }
@@ -11433,16 +11445,16 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     for (let i = 0; i < c.pags.length; i++) {
       const pg = (c.pags[i] === (PAG && PAG.id) ? PAG : await idbGet('cuad-p:' + c.pags[i])) || { fondo: 'blanco', items: [] };
       await Promise.all(pg.items.filter(it => it.t === 'img' && it.src).map(it => new Promise(r => { const im = imgDe(it); if (!im || im.complete) r(); else { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); } })));
-      g.setTransform(1, 0, 0, 1, 0, 0); hoja(g, pg, null);
+      fijarTam(pg); cvP.width = PW; cvP.height = PH; g.setTransform(1, 0, 0, 1, 0, 0); hoja(g, pg, null);
       const jpg = new Uint8Array(await (await new Promise(r => cvP.toBlob(r, 'image/jpeg', 0.88))).arrayBuffer());
-      const o = 3 + i * 3, W = 595.28, H = 841.89, cont = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+      const o = 3 + i * 3, W = +(PW * 0.48).toFixed(2), H = +(PH * 0.48).toFixed(2), cont = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
       obj(o, () => add(enc.encode(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${o + 2} 0 R >> >> /Contents ${o + 1} 0 R >>`)));
       obj(o + 1, () => add(enc.encode(`<< /Length ${cont.length} >>\nstream\n${cont}\nendstream`)));
       obj(o + 2, () => { add(enc.encode(`<< /Type /XObject /Subtype /Image /Width ${PW} /Height ${PH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`)); add(jpg); add(enc.encode('\nendstream')); });
     }
     const tot = 3 + c.pags.length * 3, xr = n; let x = `xref\n0 ${tot}\n0000000000 65535 f \n`; for (let i = 1; i < tot; i++) x += String(ofs[i]).padStart(10, '0') + ' 00000 n \n';
     add(enc.encode(x + `trailer\n<< /Size ${tot} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`));
-    const blob = new Blob(partes, { type: 'application/pdf' }), nombre = 'Cuaderno ' + c.nombre.replace(/[\\/:*?"<>|]/g, '') + '.pdf';
+    fijarTam(PAG); const blob = new Blob(partes, { type: 'application/pdf' }), nombre = 'Cuaderno ' + c.nombre.replace(/[\\/:*?"<>|]/g, '') + '.pdf';
     aviso(''); try { await compartirArchivo(blob, nombre, c.nombre, msg); } catch (e) { aviso('⚠️ No se pudo exportar: ' + (e.message || e)); }
   }
 
@@ -11460,7 +11472,7 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     if (loc && loc.su === rp.upd) return; // es lo que este equipo mismo subió
     if (rp.del) { if (loc && IDX.suc[rp.id]) { loc.su = rp.upd; return; } quitarPaginaLocal(rp.id); return; }
     const mapa = new Map(); if (loc) (loc.items || []).forEach(it => { if (it.t === 'img' && it.src) mapa.set(it.id, it.src); });
-    const nueva = { id: rp.id, fondo: rp.fondo, items: rp.items || [], mod: Date.now(), su: rp.upd };
+    const fz = String(rp.fondo || 'cuad').split('@'), nueva = { id: rp.id, fondo: fz[0], tam: fz[1] || undefined, items: rp.items || [], mod: Date.now(), su: rp.upd };
     for (const it of nueva.items) if (it.t === 'img') { it.src = mapa.get(it.id) || (await idbGet('cuad-img:' + it.id)) || null; if (!it.src) IDX.faltan[it.id] = rp.id; else IDX.imgOk[it.id] = 1; }
     if (loc && IDX.suc[rp.id]) { // se editó aquí y allá: nada se pierde, mi versión queda como página nueva
       const copia = Object.assign({}, loc, { id: uid(), su: null, mod: Date.now(), items: (loc.items || []).map(cl) }); await idbSet('cuad-p:' + copia.id, copia); IDX.pg[copia.id] = 1; IDX.suc[copia.id] = 1;
@@ -11517,7 +11529,7 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
         const pg = PAG && PAG.id === id ? PAG : await idbGet('cuad-p:' + id); if (!pg) { delete IDX.suc[id]; continue; }
         const c = IDX.cuads.find(c => c.pags.includes(id)), imgsP = (pg.items || []).filter(it => it.t === 'img' && it.src), nuevas = imgsP.filter(it => !IDX.imgOk[it.id]);
         if (nuevas.length) { const ex = await rest.rpc('bhl_cuad_img_existen', { p_ids: nuevas.map(i => i.id) }, 60000); (ex || []).forEach(i => { IDX.imgOk[i] = 1; }); for (const it of nuevas) { if (IDX.imgOk[it.id]) continue; await rest.rpc('bhl_cuad_img_subir', { p_id: it.id, p_pag: id, p_src: it.src }, 120000); IDX.imgOk[it.id] = 1; } }
-        const modA = pg.mod || 1, r = await rest.rpc('bhl_cuad_push_pag', { p_id: id, p_cuad: c ? c.id : '', p_fondo: pg.fondo, p_items: (pg.items || []).map(it => it.t === 'img' ? Object.assign({}, it, { src: null }) : it), p_del: false, p_base: pg.su || null }, 90000);
+        const modA = pg.mod || 1, r = await rest.rpc('bhl_cuad_push_pag', { p_id: id, p_cuad: c ? c.id : '', p_fondo: pg.fondo + (pg.tam && pg.tam !== 'A4v' ? '@' + pg.tam : ''), p_items: (pg.items || []).map(it => it.t === 'img' ? Object.assign({}, it, { src: null }) : it), p_del: false, p_base: pg.su || null }, 90000);
         if (r && r.conflict) { await aplicarRemota(r.row); continue; }
         pg.su = r.upd; if ((pg.mod || 1) === modA) delete IDX.suc[id]; if (pg !== PAG) await idbSet('cuad-p:' + id, pg); else idbSet('cuad-p:' + id, PAG);
         await guardarIdx();
@@ -11562,9 +11574,10 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     if (b.dataset.sty) { const k = b.dataset.sty, tx = S.sel.filter(i => i.t === 'txt'); if (tx.length) { const nv = !tx[0][k]; memo(); tx.forEach(i => { i[k] = nv || undefined; medirTxt(i); }); guardarPag(); dibujar(); } else { const kk = k === 'b' ? 'tb' : 'ti'; S[kk] = !S[kk]; guardaPref(); } pintarBarra(); return; }
     if (b.dataset.s) { selAccion(b.dataset.s); return; }
     const a = b.dataset.a, c = cuadAct();
-    if (['nuevoC', 'renC', 'borrP'].includes(a)) mas.hidden = true;
+    if (['nuevoC', 'renC', 'borrP', 'tamTodas'].includes(a)) mas.hidden = true;
     if (a === 'cerrar') cerrar();
     else if (a === 'mas') mas.hidden = !mas.hidden;
+    else if (a === 'tamTodas') { const t = PAG.tam; for (const id of c.pags) { if (id === PAG.id) continue; const pg = await idbGet('cuad-p:' + id); if (!pg) continue; if (t) pg.tam = t; else delete pg.tam; pg.mod = Date.now(); await idbSet('cuad-p:' + id, pg); IDX.suc[id] = 1; IDX.pg[id] = 1; } guardarPag(); aviso('✓ Todas las páginas de este cuaderno tienen ahora el mismo tamaño.'); }
     else if (a === 'ant') { if (IDX.pag > 0) { await idbSet('cuad-p:' + PAG.id, PAG); abrirPag(IDX.pag - 1); } }
     else if (a === 'sig') { await idbSet('cuad-p:' + PAG.id, PAG); if (IDX.pag < c.pags.length - 1) abrirPag(IDX.pag + 1); else nuevaPag(); }
     else if (a === 'nuevaP') { await idbSet('cuad-p:' + PAG.id, PAG); nuevaPag(); }
@@ -11594,6 +11607,8 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     else if (t.id === 'cuadCol') aplicarColor(t.value);
   });
   q('#cuadSel').addEventListener('change', async e => { await idbSet('cuad-p:' + PAG.id, PAG); IDX.act = e.target.value; await guardarIdx(); abrirPag(0); });
+  const cambiarTam = () => { PAG.tam = q('#cuadTam').value + q('#cuadOri').value; if (PAG.tam === 'A4v') delete PAG.tam; memo(); guardarPag(); encajar(); dibujar(); aviso('Hoja ' + q('#cuadTam').value + (q('#cuadOri').value === 'h' ? ' horizontal' : ' vertical') + '.'); };
+  q('#cuadTam').addEventListener('change', cambiarTam); q('#cuadOri').addEventListener('change', cambiarTam);
   q('#cuadFondo').addEventListener('change', e => { PAG.fondo = e.target.value; guardarPag(); dibujar(); });
   window.addEventListener('keydown', e => {
     if (dlg.hidden) return; const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'textarea' || tag === 'input' || tag === 'select') { if (e.key === 'Escape' && tag === 'textarea') { ed.blur(); } return; }
