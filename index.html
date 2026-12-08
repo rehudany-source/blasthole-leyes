@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v154</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v155</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -10956,7 +10956,7 @@ body.esipad #v3dWrap.v3full #v3dPmLegend{top:calc(56px + env(safe-area-inset-top
   const PW = 1240, PH = 1754; // hoja A4 (150 ppp)
   const COLS = ['#1d1d1f', '#1f5fd1', '#d62d2d', '#1f9d55', '#e8a200'], ANCH = [2.5, 5, 10];
   const st = document.createElement('style');
-  st.textContent = `#cuadDlg{position:fixed;inset:0;z-index:80;background:#2b2f33;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+  st.textContent = `#cuadDlg{position:fixed;inset:0;z-index:90;background:#2b2f33;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
 #cuadDlg[hidden]{display:none}
 #cuadBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:calc(6px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) 6px calc(8px + env(safe-area-inset-left,0px));background:#1c1f22;color:#eef0f2;font:600 .85rem system-ui,sans-serif;border-bottom:1px solid #3a4046}
 body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
@@ -11121,8 +11121,8 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     const w = Math.min(PW - 120, c.width), h = w * c.height / c.width;
     let y = 90; PAG.items.forEach(it => { const b = it.t === 'img' ? it.y + it.h : Math.max(...it.p.map(p => p[1])); if (b + 70 > y) y = b + 70; });
     if (y + h > PH - 40) { await nuevaPag(); y = 90; }
-    memo(); const it = { t: 'img', id: uid(), x: (PW - w) / 2, y, w, h, src, cap }; PAG.items.push(it); S.sel = it; S.tool = 'mover';
-    guardarPag(); pintarBarra(); V.oy = Math.min(16, cv.getBoundingClientRect().height / 2 - (y + h / 2) * V.s); dibujar(); aviso('✓ Pegado. Con ✋ Mover lo acomodas o cambias de tamaño (círculo amarillo).');
+    memo(); const it = { t: 'img', id: uid(), x: (PW - w) / 2, y, w, h, src, cap }; PAG.items.push(it); S.sel = S.tool === 'mover' ? it : null;
+    guardarPag(); pintarBarra(); V.oy = Math.min(16, cv.getBoundingClientRect().height / 2 - (y + h / 2) * V.s); dibujar(); aviso('✓ Pegado. Escribe encima con el lápiz; con ✋ Mover lo acomodas o cambias de tamaño.');
   }
   const ahora = () => new Date().toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   function capPlano() {
@@ -11130,9 +11130,9 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     const m = (document.getElementById('t2sMina') || {}).textContent || '', n = (document.getElementById('t2sNivel') || {}).textContent || '';
     return agregarImagen(src, ['Plano', m && 'Mina ' + m.replace(/^Mina\s*/i, ''), n && 'Nivel ' + n.replace(/^Nivel\s*/i, ''), ahora()].filter(Boolean).join(' · '));
   }
-  function cap3d() {
-    try { if (typeof v3Dibujar === 'function') v3Dibujar(); } catch (e) {}
-    const a = document.getElementById('v3dCv'), b = document.getElementById('v3dTxt'); if (!a || a.width < 20 || typeof v3 === 'undefined' || !v3.gl) return agregarImagen(null);
+  function lienzo3d() {
+    try { if (typeof v3Pintar === 'function' && typeof v3 !== 'undefined' && v3.gl) v3Pintar(); } catch (e) {}
+    const a = document.getElementById('v3dCv'), b = document.getElementById('v3dTxt'); if (!a || a.width < 20 || typeof v3 === 'undefined' || !v3.gl) return null;
     const c = document.createElement('canvas'); c.width = a.width; c.height = a.height; const g = c.getContext('2d'); g.drawImage(a, 0, 0); if (b && b.width) g.drawImage(b, 0, 0, c.width, c.height);
     const L = document.getElementById('v3dPmLegend'); // la leyenda también va en la imagen
     if (L && L.offsetParent && L.innerText.trim()) { const filas = [...L.querySelectorAll('div')].filter(d => !d.querySelector('div') && d.innerText.trim()).map(d => { const sw = d.querySelector('span,i,b'); const col = sw ? getComputedStyle(sw).backgroundColor : ''; return [d.innerText.trim(), col]; });
@@ -11141,8 +11141,9 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
       g.fillStyle = 'rgba(20,24,28,.85)'; g.fillRect(pad, pad, ww, hh); g.textBaseline = 'middle'; let yy = pad * 2 + lh / 2 - pad / 2;
       if (tit) { g.fillStyle = '#fff'; g.fillText(tit, pad * 2, yy); yy += lh; }
       filas.forEach(([t, col]) => { if (col && col !== 'rgba(0, 0, 0, 0)') { g.fillStyle = col; g.fillRect(pad * 2, yy - f / 2, f, f); } g.fillStyle = '#eef0f2'; g.fillText(t, pad * 2 + (col ? f + pad : 0), yy); yy += lh; }); }
-    return agregarImagen(c, 'Vista 3D · ' + ahora());
+    return c;
   }
+  const cap3d = c => agregarImagen(c === undefined ? lienzo3d() : c, 'Vista 3D · ' + ahora());
 
   // ---------- PDF (una hoja A4 por página) ----------
   async function pdf() {
@@ -11204,6 +11205,8 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
   window.addEventListener('resize', () => { if (!dlg.hidden) { tam(); dibujar(); } });
 
   async function abrir() {
+    /* V155: si el 3D estaba en pantalla completa del sistema, esa vista queda por encima de todo y el lápiz pintaba el 3D: se sale primero */
+    try { const pb = document.getElementById('v3dPant'); if (pb && pb.getAttribute('aria-pressed') === 'true') pb.click(); if (document.fullscreenElement) await document.exitFullscreen(); else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (e) {}
     dlg.hidden = false; document.body.style.overflow = 'hidden'; await cargarIdx(); tam();
     if (!PAG) await abrirPag(IDX.pag || 0); else { pintarBarra(); dibujar(); }
   }
@@ -11217,7 +11220,7 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
   if (ab) { const t = document.createElement('button'); t.type = 'button'; t.dataset.cuad = '1'; t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M4 7h4M4 12h4M4 17h4M10 8h6"/></svg><span>Cuaderno</span>';
     t.addEventListener('click', e => { e.stopPropagation(); abrir(); }); const aj = ab.querySelector('[data-at=ajustes]'); ab.insertBefore(t, aj || null); }
   const atajo = (host, fn, id) => { if (!host) return; const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'regla-btn cu-atajo'; b.textContent = '📓 Al cuaderno'; b.title = 'Pegar esta vista en el cuaderno';
-    b.addEventListener('click', async () => { await abrir(); fn(); }); host.appendChild(b); return b; };
+    b.addEventListener('click', async () => { const c = fn === cap3d ? lienzo3d() : null; await abrir(); fn === cap3d ? cap3d(c) : fn(); }); host.appendChild(b); return b; }; // el 3D se copia ANTES de salir de pantalla completa
   const b3 = atajo(document.getElementById('v3dWrap'), cap3d, 'btnCuad3'); // el dock del 3D lo pone en la columna
   const st2 = document.createElement('style'); st2.textContent = `#btnCuad2{top:calc(46% + 116px);right:12px;z-index:7}body.app #btnCuad2{min-height:44px;font-size:.95rem}@media (max-width:899px){#btnCuad2{top:calc(46% + 58px)}}.cadwrap.split3>#btnCuad2{right:calc(50% + 12px)!important}`; document.head.appendChild(st2);
   atajo(document.getElementById('cad2wrap'), capPlano, 'btnCuad2');
