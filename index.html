@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v155</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v156</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -10951,64 +10951,119 @@ body.esipad #v3dWrap.v3full #v3dPmLegend{top:calc(56px + env(safe-area-inset-top
   try { new ResizeObserver(medir).observe(w3); } catch (e) {} window.addEventListener('resize', medir); setInterval(medir, 3000);
 })();
 
-// ===== V154: Cuaderno (pizarra tipo GoodNotes): cuadernos con páginas, lápiz, resaltador, borrador, pantallazo del plano y del 3D, PDF =====
+// ===== V156: Cuaderno (pizarra tipo GoodNotes): cuadernos con páginas, lápiz con presión, resaltador, borrador, texto, lazo, formas, fotos, plantillas (geología), pantallazos y PDF; sincronizado con la cuenta =====
 (() => {
   const PW = 1240, PH = 1754; // hoja A4 (150 ppp)
-  const COLS = ['#1d1d1f', '#1f5fd1', '#d62d2d', '#1f9d55', '#e8a200'], ANCH = [2.5, 5, 10];
+  const COLS = ['#1d1d1f', '#1f5fd1', '#d62d2d', '#1f9d55', '#e8a200'], ANCH = [2.5, 5, 10], TXT = { 2.5: 30, 5: 44, 10: 68 };
+  const FONDOS = [['blanco', 'Blanco'], ['cuad', 'Cuadrícula'], ['lineas', 'Líneas'], ['puntos', 'Puntos'], ['mili', 'Milimetrado'], ['iso', 'Isométrico'], ['cornell', 'Cornell']];
+  const FGEO = [['g_obs', 'Observación geológica'], ['g_mues', 'Registro de muestras'], ['g_sond', 'Registro de sondaje'], ['g_frente', 'Croquis de frente'], ['g_insp', 'Inspección']];
   const st = document.createElement('style');
-  st.textContent = `#cuadDlg{position:fixed;inset:0;z-index:90;background:#2b2f33;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+  st.textContent = `#cuadDlg{position:fixed;inset:0;z-index:90;background:#2b2f33;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #cuadDlg[hidden]{display:none}
-#cuadBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:calc(6px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) 6px calc(8px + env(safe-area-inset-left,0px));background:#1c1f22;color:#eef0f2;font:600 .85rem system-ui,sans-serif;border-bottom:1px solid #3a4046}
+#cuadBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:calc(6px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) 6px calc(8px + env(safe-area-inset-left,0px));background:#1c1f22;color:#eef0f2;font:600 .85rem system-ui,sans-serif;border-bottom:1px solid #3a4046;position:relative}
 body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
 #cuadBar button,#cuadBar select{white-space:nowrap;min-height:38px;padding:5px 10px;border-radius:9px;border:1px solid #4a535b;background:#2a3138;color:#fff;font:600 .85rem system-ui,sans-serif;touch-action:manipulation}
 #cuadBar button[aria-pressed=true]{background:#ffd60a;color:#1a1500;border-color:#ffd60a}
+#cuadBar button[hidden]{display:none}
 #cuadBar .cu-g{display:flex;gap:4px;align-items:center;padding:0 4px;border-left:1px solid #3a4046}
 #cuadBar .cu-c{width:30px;min-height:30px!important;height:30px;padding:0!important;border-radius:50%!important}
 #cuadBar .cu-c[aria-pressed=true]{outline:3px solid #ffd60a;outline-offset:1px;background:inherit}
 #cuadBar .cu-w i{display:block;background:#fff;border-radius:50%}
 #cuadBar .cu-pag{min-width:54px;text-align:center}
 #cuadBar select{max-width:190px}
-@media (max-width:700px){#cuadBar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}#cuadBar>*,#cuadBar .cu-g{flex:none}#cuadBar>*{order:9}#cuadBar>[data-a=cerrar]{order:0}#cuadBar>span.cu-g:nth-of-type(2){order:1}#cuadBar>span.cu-g:nth-of-type(3){order:2}#cuadBar>span.cu-g:nth-of-type(4){order:3}#cuadBar>span.cu-g:nth-of-type(5){order:4}#cuadBar>span.cu-g:nth-of-type(6){order:5}#cuadBar>span.cu-g:nth-of-type(1){order:6}#cuadMsg{order:10}#cuadMsg{position:absolute;left:8px;right:8px;top:100%;background:rgba(28,31,34,.92);padding:4px 8px;border-radius:0 0 8px 8px}#cuadMsg:empty{display:none}}
-#cuadBar{position:relative}
+#cuadNube[data-e=ok]{color:#8fe3a3}#cuadNube[data-e=err]{color:#ff9d9d}#cuadNube[data-e=ocup]{color:#ffd60a}#cuadNube[data-e=login]{color:#b8c4d0}
+@media (max-width:700px){#cuadBar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}#cuadBar>*,#cuadBar .cu-g{flex:none}#cuadMsg{position:absolute;left:8px;right:8px;top:100%;background:rgba(28,31,34,.92);padding:4px 8px;border-radius:0 0 8px 8px;z-index:3}#cuadMsg:empty{display:none}}
 #cuadMsg{color:#9fd3a8;font-weight:600;padding:0 4px}
-#cuadCv{flex:1;min-height:0;width:100%;touch-action:none;display:block;cursor:crosshair}`;
+#cuadCv{flex:1;min-height:0;width:100%;touch-action:none;display:block;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cuadSelBar{position:absolute;left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:6px;background:rgba(28,31,34,.94);border:1px solid #4a535b;border-radius:12px;padding:6px 8px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#cuadSelBar[hidden]{display:none}
+#cuadSelBar button{min-height:38px;padding:5px 12px;border-radius:9px;border:1px solid #4a535b;background:#2a3138;color:#fff;font:600 .85rem system-ui,sans-serif}
+#cuadTxt{position:fixed;z-index:95;background:rgba(255,255,255,.93);border:2px dashed #2d7ff9;border-radius:4px;padding:2px 4px;margin:0;resize:none;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;line-height:1.3;outline:none;-webkit-user-select:text;user-select:text;box-sizing:border-box;min-width:80px;touch-action:auto}
+#cuadTxt[hidden]{display:none}`;
   document.head.appendChild(st);
   const dlg = document.createElement('div'); dlg.id = 'cuadDlg'; dlg.hidden = true;
   dlg.innerHTML = `<div id="cuadBar">
 <button type="button" data-a="cerrar">✕ Cerrar</button>
-<select id="cuadSel" aria-label="Cuaderno"></select><button type="button" data-a="nuevoC" title="Nuevo cuaderno">＋ Cuaderno</button><button type="button" data-a="renC" title="Cambiar nombre">✎</button>
-<span class="cu-g"><button type="button" data-a="ant" aria-label="Página anterior">◀</button><span class="cu-pag" id="cuadPag">1/1</span><button type="button" data-a="sig" aria-label="Página siguiente">▶</button><button type="button" data-a="nuevaP">＋ Página</button><button type="button" data-a="borrP" title="Borrar página">🗑</button>
-<select id="cuadFondo" aria-label="Fondo de la página"><option value="blanco">Blanco</option><option value="cuad">Cuadrícula</option><option value="lineas">Líneas</option><option value="puntos">Puntos</option></select></span>
-<span class="cu-g"><button type="button" data-t="lapiz">✏️ Lápiz</button><button type="button" data-t="resal">🖍 Resaltador</button><button type="button" data-t="borra">🧽 Borrador</button><button type="button" data-t="mover">✋ Mover</button></span>
+<span class="cu-g"><button type="button" data-t="lapiz">✏️ Lápiz</button><button type="button" data-t="resal">🖍 Resaltador</button><button type="button" data-t="borra">🧽 Borrador</button><button type="button" data-t="texto">🔤 Texto</button><button type="button" data-t="lazo">➰ Lazo</button><button type="button" data-t="mover">✋ Mover</button></span>
+<span class="cu-g"><button type="button" data-t="linea" title="Línea">／ Línea</button><button type="button" data-t="flecha" title="Flecha">➚ Flecha</button><button type="button" data-t="rect" title="Rectángulo">▭</button><button type="button" data-t="elipse" title="Elipse">◯</button></span>
 <span class="cu-g">${COLS.map(c => `<button type="button" class="cu-c" data-c="${c}" style="background:${c}" aria-label="color"></button>`).join('')}</span>
 <span class="cu-g">${ANCH.map(w => `<button type="button" class="cu-w" data-w="${w}" aria-label="grosor"><i style="width:${w + 4}px;height:${w + 4}px"></i></button>`).join('')}</span>
-<span class="cu-g"><button type="button" data-a="deshacer" title="Deshacer">↩</button><button type="button" data-a="dedo" title="Dibujar con el dedo">☝ Dedo</button><button type="button" data-a="quitarImg" hidden>🗑 Imagen</button></span>
-<span class="cu-g"><button type="button" data-a="capPlano" title="Pegar lo que se ve en el plano">📸 Plano</button><button type="button" data-a="cap3d" title="Pegar lo que se ve en el 3D">📸 3D</button><button type="button" data-a="pdf">📄 PDF</button></span>
-<span id="cuadMsg"></span></div><canvas id="cuadCv"></canvas>`;
+<span class="cu-g"><button type="button" data-a="deshacer" title="Deshacer">↩</button><button type="button" data-a="dedo" title="Dibujar con el dedo">☝ Dedo</button><button type="button" data-a="pegar" hidden>📋 Pegar</button></span>
+<span class="cu-g"><button type="button" data-a="foto" title="Tomar una foto con la cámara">📷 Foto</button><button type="button" data-a="galeria" title="Insertar una imagen de la galería o de archivos">🖼 Imagen</button><button type="button" data-a="capPlano" title="Pegar lo que se ve en el plano">📸 Plano</button><button type="button" data-a="cap3d" title="Pegar lo que se ve en el 3D">📸 3D</button></span>
+<span class="cu-g"><button type="button" data-a="ant" aria-label="Página anterior">◀</button><span class="cu-pag" id="cuadPag">1/1</span><button type="button" data-a="sig" aria-label="Página siguiente">▶</button><button type="button" data-a="nuevaP">＋ Página</button><button type="button" data-a="borrP" title="Borrar página">🗑</button>
+<select id="cuadFondo" aria-label="Fondo o plantilla de la página"><optgroup label="Papel">${FONDOS.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('')}</optgroup><optgroup label="Geología">${FGEO.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('')}</optgroup></select></span>
+<span class="cu-g"><select id="cuadSel" aria-label="Cuaderno"></select><button type="button" data-a="nuevoC" title="Nuevo cuaderno">＋ Cuaderno</button><button type="button" data-a="renC" title="Cambiar nombre">✎</button></span>
+<span class="cu-g"><button type="button" data-a="pdf">📄 PDF</button><button type="button" data-a="nube" id="cuadNube" data-e="login" title="Sincronizar con tu cuenta">☁</button></span>
+<span id="cuadMsg"></span></div>
+<div id="cuadSelBar" hidden><button type="button" data-s="dup">⧉ Duplicar</button><button type="button" data-s="copiar">📋 Copiar</button><button type="button" data-s="borrar">🗑 Eliminar</button><button type="button" data-s="nada">✕</button></div>
+<canvas id="cuadCv"></canvas><textarea id="cuadTxt" hidden spellcheck="false" autocapitalize="sentences"></textarea>
+<input type="file" id="cuadFoto" accept="image/*" capture="environment" hidden><input type="file" id="cuadGal" accept="image/*" hidden>`;
   document.body.appendChild(dlg);
-  const q = s => dlg.querySelector(s), cv = q('#cuadCv'), bar = q('#cuadBar'), msg = q('#cuadMsg');
+  const q = s => dlg.querySelector(s), cv = q('#cuadCv'), bar = q('#cuadBar'), msg = q('#cuadMsg'), selBar = q('#cuadSelBar'), ed = q('#cuadTxt'), nube = q('#cuadNube');
   const aviso = (t, ms) => { msg.textContent = t; clearTimeout(aviso.t); if (t) aviso.t = setTimeout(() => { msg.textContent = ''; }, ms || 3500); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const ahora = () => new Date().toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-  // ---------- datos (en este equipo) ----------
-  let IDX = null, PAG = null, hist = [];
-  const S = { tool: 'lapiz', col: COLS[0], w: ANCH[1], dedo: false, sel: null };
-  try { Object.assign(S, JSON.parse(localStorage.getItem('bhl-cuad-pref') || '{}')); } catch (e) {}
-  const guardaPref = () => { try { localStorage.setItem('bhl-cuad-pref', JSON.stringify({ tool: S.tool === 'mover' ? 'lapiz' : S.tool, col: S.col, w: S.w, dedo: S.dedo })); } catch (e) {} };
+  // ---------- datos (en este equipo; se sincronizan con la cuenta) ----------
+  let IDX = null, PAG = null, hist = [], clip = [];
+  const S = { tool: 'lapiz', col: COLS[0], w: ANCH[1], dedo: false, sel: [] };
+  try { const p = JSON.parse(localStorage.getItem('bhl-cuad-pref') || '{}'); if (p.tool) S.tool = p.tool; if (p.col) S.col = p.col; if (p.w) S.w = p.w; S.dedo = !!p.dedo; } catch (e) {}
+  const guardaPref = () => { try { localStorage.setItem('bhl-cuad-pref', JSON.stringify({ tool: ['mover', 'lazo', 'texto'].includes(S.tool) ? 'lapiz' : S.tool, col: S.col, w: S.w, dedo: S.dedo })); } catch (e) {} };
   const cuadAct = () => IDX.cuads.find(c => c.id === IDX.act) || IDX.cuads[0];
+  const guardarIdx = () => idbSet('cuad-idx', IDX);
+  const tocaC = c => { c.mod = Date.now(); IDX.vacio = false; guardarIdx(); pedirSync(); };
   async function cargarIdx() {
     if (IDX) return; IDX = await idbGet('cuad-idx');
-    if (!IDX || !IDX.cuads || !IDX.cuads.length) { const p = uid(); IDX = { cuads: [{ id: uid(), nombre: 'Mi cuaderno', pags: [p] }], pag: 0 }; IDX.act = IDX.cuads[0].id; await idbSet('cuad-p:' + p, { id: p, fondo: 'cuad', items: [] }); await idbSet('cuad-idx', IDX); }
+    if (!IDX || !IDX.cuads || !IDX.cuads.length) { const p = uid(); IDX = { cuads: [{ id: uid(), nombre: 'Mi cuaderno', pags: [p], mod: Date.now(), sm: 0 }], pag: 0, vacio: true }; IDX.act = IDX.cuads[0].id; await idbSet('cuad-p:' + p, { id: p, fondo: 'cuad', items: [], mod: 1 }); }
+    IDX.suc = IDX.suc || {}; IDX.pg = IDX.pg || {}; IDX.borr = IDX.borr || []; IDX.imgOk = IDX.imgOk || {}; IDX.faltan = IDX.faltan || {}; IDX.huerf = IDX.huerf || {};
+    if (!IDX.sy) { // primera vez con sincronización: todo lo que hay en este equipo se sube
+      IDX.cuads.forEach(c => { c.mod = c.mod || Date.now(); c.sm = c.sm || 0; c.pags.forEach(id => { IDX.pg[id] = 1; IDX.suc[id] = 1; }); }); IDX.sy = 1;
+      if (IDX.cuads.length === 1 && IDX.cuads[0].pags.length === 1 && IDX.cuads[0].nombre === 'Mi cuaderno') { const p0 = await idbGet('cuad-p:' + IDX.cuads[0].pags[0]); if (p0 && !(p0.items || []).length) IDX.vacio = true; }
+    }
+    await guardarIdx();
   }
-  const guardarIdx = () => idbSet('cuad-idx', IDX);
   async function abrirPag(i) {
-    const c = cuadAct(); IDX.pag = Math.max(0, Math.min(c.pags.length - 1, i)); const id = c.pags[IDX.pag];
-    PAG = (await idbGet('cuad-p:' + id)) || { id, fondo: 'cuad', items: [] }; hist = []; S.sel = null; guardarIdx(); pintarBarra(); encajar(); dibujar();
+    const c = cuadAct(); if (!c.pags.length) { const id = uid(); await idbSet('cuad-p:' + id, { id, fondo: 'cuad', items: [], mod: Date.now() }); c.pags.push(id); IDX.pg[id] = 1; IDX.suc[id] = 1; tocaC(c); }
+    IDX.pag = Math.max(0, Math.min(c.pags.length - 1, i)); const id = c.pags[IDX.pag];
+    PAG = (await idbGet('cuad-p:' + id)) || { id, fondo: 'cuad', items: [] }; PAG.items = PAG.items || []; hist = []; S.sel = []; guardarIdx(); pintarBarra(); encajar(); dibujar();
   }
-  let tG = null; const guardarPag = () => { clearTimeout(tG); const p = PAG; tG = setTimeout(() => idbSet('cuad-p:' + p.id, p), 500); };
+  let tG = null;
+  const guardarPag = () => { PAG.mod = Date.now(); IDX.suc[PAG.id] = 1; IDX.pg[PAG.id] = 1; IDX.vacio = false; clearTimeout(tG); const p = PAG; tG = setTimeout(() => { idbSet('cuad-p:' + p.id, p); guardarIdx(); }, 500); pedirSync(); };
   async function nuevaPag(dibujarYa) {
-    const c = cuadAct(), id = uid(), fondo = PAG ? PAG.fondo : 'cuad'; await idbSet('cuad-p:' + id, { id, fondo, items: [] });
-    c.pags.splice((IDX.pag || 0) + 1, 0, id); await guardarIdx(); if (dibujarYa !== false) await abrirPag(IDX.pag + 1); return id;
+    const c = cuadAct(), id = uid(), fondo = PAG ? PAG.fondo : 'cuad'; await idbSet('cuad-p:' + id, { id, fondo, items: [], mod: Date.now() });
+    c.pags.splice((IDX.pag || 0) + 1, 0, id); IDX.pg[id] = 1; IDX.suc[id] = 1; tocaC(c); await guardarIdx(); if (dibujarYa !== false) await abrirPag(IDX.pag + 1); return id;
+  }
+
+  // ---------- plantillas ----------
+  const TX = (g, t, x, y, s, o) => { o = o || {}; g.save(); g.fillStyle = o.c || '#33404d'; g.font = `${o.b === false ? 400 : 700} ${s}px system-ui, -apple-system, sans-serif`; g.textAlign = o.a || 'left'; g.textBaseline = o.v || 'middle'; g.fillText(t, x, y); g.restore(); };
+  const titulo = (g, t) => { g.fillStyle = '#1f3a52'; g.fillRect(0, 0, PW, 92); TX(g, t, 50, 46, 34, { c: '#fff' }); };
+  function fila(g, y, h, campos) {
+    const M = 50, W = PW - 2 * M, tot = campos.reduce((a, c) => a + c[1], 0); let x = M; g.save(); g.strokeStyle = '#8fa3b5'; g.lineWidth = 2;
+    campos.forEach(c => { const w = W * c[1] / tot; g.strokeRect(x, y, w, h); TX(g, c[0], x + 10, y + 17, 17, { c: '#5b7389', b: false }); x += w; }); g.restore();
+  }
+  function tabla(g, y, cols, n, rh) {
+    const M = 50, W = PW - 2 * M, tot = cols.reduce((a, c) => a + c[1], 0); g.save(); g.strokeStyle = '#8fa3b5'; g.lineWidth = 2; g.fillStyle = '#e6edf3'; g.fillRect(M, y, W, 48);
+    let x = M; const xs = [M]; cols.forEach(c => { const w = W * c[1] / tot; TX(g, c[0], x + w / 2, y + 24, 17, { c: '#3d566e', a: 'center' }); x += w; xs.push(x); });
+    g.strokeRect(M, y, W, 48 + n * rh); g.beginPath(); for (let i = 0; i <= n; i++) { g.moveTo(M, y + 48 + i * rh); g.lineTo(M + W, y + 48 + i * rh); } xs.forEach(px => { g.moveTo(px, y); g.lineTo(px, y + 48 + n * rh); }); g.stroke(); g.restore();
+  }
+  const caja = (g, x, y, w, h, et) => { g.save(); g.strokeStyle = '#8fa3b5'; g.lineWidth = 2; g.strokeRect(x, y, w, h); g.restore(); if (et) TX(g, et, x + 10, y + 17, 17, { c: '#5b7389', b: false }); };
+  const rayas = (g, y0, y1, paso, x0, x1) => { g.save(); g.strokeStyle = '#c9d6e3'; g.lineWidth = 1; g.beginPath(); for (let y = y0; y <= y1; y += paso) { g.moveTo(x0, y); g.lineTo(x1, y); } g.stroke(); g.restore(); };
+  function fondoDib(g, f) {
+    g.save(); g.strokeStyle = '#c9d6e3'; g.fillStyle = '#b8c4d0'; g.lineWidth = 1;
+    if (f === 'cuad') { g.beginPath(); for (let x = 40; x < PW; x += 40) { g.moveTo(x, 0); g.lineTo(x, PH); } for (let y = 40; y < PH; y += 40) { g.moveTo(0, y); g.lineTo(PW, y); } g.globalAlpha = 0.6; g.stroke(); }
+    else if (f === 'lineas') { g.beginPath(); for (let y = 140; y < PH - 40; y += 48) { g.moveTo(60, y); g.lineTo(PW - 60, y); } g.stroke(); g.strokeStyle = '#f2b8b8'; g.beginPath(); g.moveTo(120, 0); g.lineTo(120, PH); g.stroke(); }
+    else if (f === 'puntos') { for (let x = 40; x < PW; x += 40) for (let y = 40; y < PH; y += 40) g.fillRect(x - 1.5, y - 1.5, 3, 3); }
+    else if (f === 'mili') { const mm = 150 / 25.4; [[1, '#f1dede', 0.8], [5, '#e3b9b9', 1], [10, '#d08a8a', 1.6]].forEach(([k, col, lw]) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); for (let i = 0; i * mm * k <= PW; i++) { g.moveTo(i * mm * k, 0); g.lineTo(i * mm * k, PH); } for (let i = 0; i * mm * k <= PH; i++) { g.moveTo(0, i * mm * k); g.lineTo(PW, i * mm * k); } g.stroke(); }); }
+    else if (f === 'iso') { const d = 44, h = d * 0.866; for (let r = 0, y = 40; y < PH; r++, y += h) for (let x = 40 + (r % 2 ? d / 2 : 0); x < PW; x += d) g.fillRect(x - 1.5, y - 1.5, 3, 3); }
+    else if (f === 'cornell') { g.strokeStyle = '#8fa3b5'; g.lineWidth = 2; TX(g, 'Tema:', 50, 52, 24, { c: '#5b7389' }); TX(g, 'Fecha:', PW - 330, 52, 24, { c: '#5b7389' }); g.beginPath(); g.moveTo(50, 90); g.lineTo(PW - 50, 90); g.moveTo(400, 90); g.lineTo(400, 1440); g.moveTo(50, 1440); g.lineTo(PW - 50, 1440); g.stroke(); TX(g, 'Palabras clave / preguntas', 60, 118, 18, { c: '#8fa3b5', b: false }); TX(g, 'Notas', 420, 118, 18, { c: '#8fa3b5', b: false }); TX(g, 'Resumen', 60, 1468, 18, { c: '#8fa3b5', b: false }); rayas(g, 150, 1430, 48, 410, PW - 50); }
+    else if (f === 'g_obs') { titulo(g, 'REGISTRO DE OBSERVACIÓN GEOLÓGICA'); fila(g, 116, 74, [['Fecha', 3], ['Hora', 2], ['Geólogo', 4]]); fila(g, 190, 74, [['Mina', 3], ['Tajo / Frente', 4], ['Nivel / Banco', 3]]); fila(g, 264, 74, [['Este (UTM)', 3], ['Norte (UTM)', 3], ['Cota (m)', 2], ['Datum / Zona', 3]]); fila(g, 338, 74, [['Litología', 5], ['Alteración', 4]]); fila(g, 412, 74, [['Mineralización', 5], ['Estructuras (rumbo / buzamiento)', 4]]); fila(g, 486, 74, [['N° de muestra', 3], ['Código', 3], ['Fotos N°', 4]]);
+      caja(g, 50, 580, PW - 100, 500, 'CROQUIS / ESQUEMA'); TX(g, 'OBSERVACIONES', 50, 1112, 20, { c: '#3d566e' }); rayas(g, 1160, 1700, 48, 50, PW - 50); }
+    else if (f === 'g_mues') { titulo(g, 'REGISTRO DE MUESTRAS'); fila(g, 116, 74, [['Fecha', 3], ['Geólogo', 4], ['Mina / Tajo', 3]]); tabla(g, 210, [['N°', 1], ['Código', 2.2], ['Este', 2], ['Norte', 2], ['Cota', 1.4], ['Tipo', 1.6], ['Litología', 2.4], ['Observaciones', 3.2]], 22, 64); }
+    else if (f === 'g_sond') { titulo(g, 'REGISTRO DE SONDAJE'); fila(g, 116, 74, [['Sondaje', 3], ['Este', 2], ['Norte', 2], ['Cota', 2], ['Azimut', 2], ['Inclin.', 2], ['Prof. total', 2]]); fila(g, 190, 74, [['Fecha', 3], ['Geólogo', 4], ['Mina / Tajo', 3]]); tabla(g, 282, [['De (m)', 1.3], ['A (m)', 1.3], ['Long.', 1.2], ['Litología', 3], ['Alteración', 2.4], ['Mineraliz.', 2.4], ['% Rec', 1.2], ['Obs.', 3]], 21, 64); }
+    else if (f === 'g_frente') { titulo(g, 'CROQUIS DE FRENTE'); fila(g, 116, 74, [['Fecha', 3], ['Mina', 3], ['Nivel / Frente', 4], ['Escala', 2]]); g.save(); g.beginPath(); g.rect(50, 210, PW - 100, 1340); g.clip(); g.strokeStyle = '#d8e2ec'; g.lineWidth = 1; g.beginPath(); for (let x = 50; x < PW - 50; x += 40) { g.moveTo(x, 210); g.lineTo(x, 1550); } for (let y = 210; y < 1550; y += 40) { g.moveTo(50, y); g.lineTo(PW - 50, y); } g.stroke(); g.restore(); caja(g, 50, 210, PW - 100, 1340);
+      g.save(); g.translate(PW - 120, 290); g.strokeStyle = '#33404d'; g.fillStyle = '#33404d'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 46); g.lineTo(0, -34); g.stroke(); g.beginPath(); g.moveTo(0, -48); g.lineTo(-11, -26); g.lineTo(11, -26); g.closePath(); g.fill(); g.restore(); TX(g, 'N', PW - 120, 340, 22, { a: 'center' }); caja(g, 50, 1570, PW - 100, 140, 'Observaciones'); }
+    else if (f === 'g_insp') { titulo(g, 'REGISTRO DE INSPECCIÓN'); fila(g, 116, 74, [['Fecha', 3], ['Inspector', 4], ['Zona / Tajo', 4]]); tabla(g, 210, [['N°', 1], ['Ítem a inspeccionar', 6], ['OK', 1], ['Observaciones', 4.5]], 23, 60); }
+    g.restore();
   }
 
   // ---------- vista ----------
@@ -11017,71 +11072,202 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
   function encajar() { const r = cv.getBoundingClientRect(); V.s = Math.min((r.width - 32) / PW, 3); V.ox = (r.width - PW * V.s) / 2; V.oy = 16; }
   const aPag = (x, y) => [(x - V.ox) / V.s, (y - V.oy) / V.s];
   const imgs = new Map();
-  const imgDe = it => { let im = imgs.get(it.id); if (!im) { im = new Image(); im.onload = () => dibujar(); im.src = it.src; imgs.set(it.id, im); } return im; };
+  const imgDe = it => { if (!it.src) return null; let im = imgs.get(it.id); if (!im || im._s !== it.src) { im = new Image(); im._s = it.src; im.onload = () => dibujar(); im.src = it.src; imgs.set(it.id, im); } return im; };
+
+  // ---------- geometría de los elementos ----------
+  const rotPt = (x, y, cx, cy, a) => { const c = Math.cos(a), s = Math.sin(a), dx = x - cx, dy = y - cy; return [cx + dx * c - dy * s, cy + dx * s + dy * c]; };
+  const mg = document.createElement('canvas').getContext('2d');
+  function lineasTxt(it) {
+    mg.font = `${it.s}px system-ui, -apple-system, sans-serif`; const out = [], ancho = Math.max(20, it.w);
+    String(it.txt || '').split('\n').forEach(par => {
+      let l = ''; par.split(/(\s+)/).forEach(tk => {
+        if (!tk) return; if (mg.measureText(l + tk).width <= ancho || !l.trim()) { l += tk; while (mg.measureText(l).width > ancho && l.length > 1) { let k = l.length - 1; while (k > 1 && mg.measureText(l.slice(0, k)).width > ancho) k--; out.push(l.slice(0, k)); l = l.slice(k); } }
+        else { out.push(l.replace(/\s+$/, '')); l = tk.replace(/^\s+/, ''); }
+      }); out.push(l.replace(/\s+$/, ''));
+    }); return out;
+  }
+  const medirTxt = it => { it.h = Math.max(1, lineasTxt(it).length) * it.s * 1.3; return it; };
+  function rectOf(it) { if (it.t === 'sh') { return { x: Math.min(it.x1, it.x2), y: Math.min(it.y1, it.y2), w: Math.abs(it.x2 - it.x1), h: Math.abs(it.y2 - it.y1), rot: it.rot || 0 }; } return { x: it.x, y: it.y, w: it.w, h: it.h || 0, rot: it.rot || 0 }; }
+  const esLinea = it => it.t === 'sh' && (it.k === 'linea' || it.k === 'flecha');
+  function ptsOf(it) {
+    if (it.t === 's') return it.p; if (esLinea(it)) return [[it.x1, it.y1], [it.x2, it.y2]];
+    const r = rectOf(it), cx = r.x + r.w / 2, cy = r.y + r.h / 2; return [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]].map(p => r.rot ? rotPt(p[0], p[1], cx, cy, r.rot) : p);
+  }
+  function bbox(items) {
+    let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+    items.forEach(it => { const pad = it.t === 's' ? it.w * (it.h ? 2 : 0.5) + 1 : it.t === 'sh' ? it.w / 2 + 1 : 0; ptsOf(it).forEach(p => { a = Math.min(a, p[0] - pad); b = Math.min(b, p[1] - pad); c = Math.max(c, p[0] + pad); d = Math.max(d, p[1] + pad); }); });
+    return { x: a, y: b, w: c - a, h: d - b };
+  }
+  function d2seg(px, py, x1, y1, x2, y2) { const dx = x2 - x1, dy = y2 - y1, l = dx * dx + dy * dy; let t = l ? ((px - x1) * dx + (py - y1) * dy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)); }
+  function tocaIt(it, x, y, tol) {
+    if (it.t === 's') { const P = it.p, r = tol + it.w * (it.h ? 2 : 0.5); if (P.length === 1) return Math.hypot(P[0][0] - x, P[0][1] - y) <= r; for (let i = 1; i < P.length; i++) if (d2seg(x, y, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]) <= r) return true; return false; }
+    if (esLinea(it)) return d2seg(x, y, it.x1, it.y1, it.x2, it.y2) <= tol + it.w / 2;
+    const r = rectOf(it), cx = r.x + r.w / 2, cy = r.y + r.h / 2, p = r.rot ? rotPt(x, y, cx, cy, -r.rot) : [x, y];
+    if (it.t === 'sh') {
+      if (it.k === 'rect') { const fuera = p[0] >= r.x - tol && p[0] <= r.x + r.w + tol && p[1] >= r.y - tol && p[1] <= r.y + r.h + tol, dentro = p[0] > r.x + tol && p[0] < r.x + r.w - tol && p[1] > r.y + tol && p[1] < r.y + r.h - tol; return fuera && !dentro; }
+      const a = Math.max(1, r.w / 2), b = Math.max(1, r.h / 2), e = Math.hypot((p[0] - cx) / a, (p[1] - cy) / b); return Math.abs(e - 1) * Math.min(a, b) <= tol + it.w / 2;
+    }
+    return p[0] >= r.x - tol && p[0] <= r.x + r.w + tol && p[1] >= r.y - tol && p[1] <= r.y + r.h + tol;
+  }
+  const hitItem = (x, y) => { const tol = 12 / V.s; for (let i = PAG.items.length - 1; i >= 0; i--) if (tocaIt(PAG.items[i], x, y, tol)) return PAG.items[i]; return null; };
+  function dentroPoli(poly, x, y) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { if (((poly[i][1] > y) !== (poly[j][1] > y)) && (x < (poly[j][0] - poly[i][0]) * (y - poly[i][1]) / (poly[j][1] - poly[i][1]) + poly[i][0])) c = !c; } return c; }
+  function selPorLazo(poly) {
+    return PAG.items.filter(it => { const P = ptsOf(it); if (it.t === 's') { let n = 0; P.forEach(p => { if (dentroPoli(poly, p[0], p[1])) n++; }); return n * 2 >= P.length; } const bb = bbox([it]); return dentroPoli(poly, bb.x + bb.w / 2, bb.y + bb.h / 2); });
+  }
+  const cl = it => { const c = Object.assign({}, it); if (it.p) c.p = it.p.map(q => q.slice()); return c; };
+  const mkF = (cx, cy, s, th, dx, dy) => { const co = Math.cos(th), si = Math.sin(th); return (x, y) => { const X = (x - cx) * s, Y = (y - cy) * s; return [cx + X * co - Y * si + dx, cy + X * si + Y * co + dy]; }; };
+  function aplicarT(origs, items, F, s, th) {
+    items.forEach((it, i) => {
+      const o = origs[i];
+      if (o.t === 's') { it.p = o.p.map(p => { const r = F(p[0], p[1]); return p.length > 2 ? [r[0], r[1], p[2]] : [r[0], r[1]]; }); it.w = Math.max(0.5, o.w * s); }
+      else if (esLinea(o)) { const a = F(o.x1, o.y1), b = F(o.x2, o.y2); it.x1 = a[0]; it.y1 = a[1]; it.x2 = b[0]; it.y2 = b[1]; it.w = Math.max(0.5, o.w * s); }
+      else {
+        const r = rectOf(o), c = F(r.x + r.w / 2, r.y + r.h / 2), w = r.w * s, h = r.h * s;
+        if (o.t === 'sh') { it.x1 = c[0] - w / 2; it.x2 = c[0] + w / 2; it.y1 = c[1] - h / 2; it.y2 = c[1] + h / 2; it.w = Math.max(0.5, o.w * s); }
+        else { it.x = c[0] - w / 2; it.y = c[1] - h / 2; it.w = w; it.h = h; if (o.t === 'txt') { it.s = Math.max(8, o.s * s); medirTxt(it); it.y = c[1] - it.h / 2; } }
+        it.rot = (o.rot || 0) + th;
+      }
+    });
+  }
+
+  // ---------- dibujo de los elementos ----------
   function trazo(g, s) {
     const P = s.p; if (!P.length) return; g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = s.c;
+    if (s.pr && !s.h && P.length > 1) { // lápiz con presión: el grosor sigue la fuerza del Apple Pencil
+      const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      for (let i = 1; i < P.length; i++) { const m = i < P.length - 1 ? mid(P[i], P[i + 1]) : P[i], a = i === 1 ? P[0] : mid(P[i - 1], P[i]), pr = P[i][2] == null ? 0.5 : P[i][2]; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(P[i][0], P[i][1], m[0], m[1]); g.lineWidth = s.w * (0.35 + 1.3 * pr); g.stroke(); }
+      g.restore(); return;
+    }
     if (s.h) { g.globalAlpha = 0.33; g.lineWidth = s.w * 4; g.lineCap = 'butt'; } else g.lineWidth = s.w;
     g.beginPath(); g.moveTo(P[0][0], P[0][1]); if (P.length === 1) g.lineTo(P[0][0] + 0.1, P[0][1]);
     for (let i = 1; i < P.length - 1; i++) g.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2);
     if (P.length > 1) g.lineTo(P[P.length - 1][0], P[P.length - 1][1]); g.stroke(); g.restore();
   }
-  function hoja(g, pag, sel) { // dibuja la hoja en coordenadas de página
-    g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH);
-    g.save(); g.strokeStyle = '#c9d6e3'; g.fillStyle = '#b8c4d0'; g.lineWidth = 1;
-    if (pag.fondo === 'cuad') { g.beginPath(); for (let x = 40; x < PW; x += 40) { g.moveTo(x, 0); g.lineTo(x, PH); } for (let y = 40; y < PH; y += 40) { g.moveTo(0, y); g.lineTo(PW, y); } g.globalAlpha = 0.6; g.stroke(); }
-    else if (pag.fondo === 'lineas') { g.beginPath(); for (let y = 140; y < PH - 40; y += 48) { g.moveTo(60, y); g.lineTo(PW - 60, y); } g.stroke(); g.strokeStyle = '#f2b8b8'; g.beginPath(); g.moveTo(120, 0); g.lineTo(120, PH); g.stroke(); }
-    else if (pag.fondo === 'puntos') { for (let x = 40; x < PW; x += 40) for (let y = 40; y < PH; y += 40) g.fillRect(x - 1.5, y - 1.5, 3, 3); }
+  function dibSh(g, it) {
+    g.save(); g.strokeStyle = it.c; g.fillStyle = it.c; g.lineWidth = it.w; g.lineCap = 'round'; g.lineJoin = 'round';
+    if (esLinea(it)) {
+      g.beginPath(); g.moveTo(it.x1, it.y1); g.lineTo(it.x2, it.y2); g.stroke();
+      if (it.k === 'flecha') { const a = Math.atan2(it.y2 - it.y1, it.x2 - it.x1), L = Math.max(24, it.w * 5); g.beginPath(); g.moveTo(it.x2, it.y2); g.lineTo(it.x2 - L * Math.cos(a - 0.45), it.y2 - L * Math.sin(a - 0.45)); g.lineTo(it.x2 - L * Math.cos(a + 0.45), it.y2 - L * Math.sin(a + 0.45)); g.closePath(); g.fill(); }
+    } else { const r = rectOf(it); g.translate(r.x + r.w / 2, r.y + r.h / 2); if (r.rot) g.rotate(r.rot); g.beginPath(); if (it.k === 'rect') g.rect(-r.w / 2, -r.h / 2, r.w, r.h); else g.ellipse(0, 0, Math.max(1, r.w / 2), Math.max(1, r.h / 2), 0, 0, 7); g.stroke(); }
     g.restore();
-    pag.items.forEach(it => {
-      if (it.t === 'img') { const im = imgDe(it); if (im.complete && im.naturalWidth) g.drawImage(im, it.x, it.y, it.w, it.h); else { g.fillStyle = '#eee'; g.fillRect(it.x, it.y, it.w, it.h); }
-        g.strokeStyle = '#9aa4ad'; g.lineWidth = 1; g.strokeRect(it.x, it.y, it.w, it.h);
-        if (it.cap) { g.fillStyle = '#3a4046'; g.font = '600 22px system-ui, sans-serif'; g.textBaseline = 'bottom'; g.fillText(it.cap, it.x, it.y - 8, it.w); }
-        if (sel === it) { g.strokeStyle = '#ffb800'; g.lineWidth = 4; g.strokeRect(it.x - 3, it.y - 3, it.w + 6, it.h + 6); g.fillStyle = '#ffb800'; g.beginPath(); g.arc(it.x + it.w, it.y + it.h, 16, 0, 7); g.fill(); } }
-      else trazo(g, it);
-    });
+  }
+  function dibItem(g, it) {
+    if (it.t === 's') return trazo(g, it); if (it.t === 'sh') return dibSh(g, it);
+    g.save(); const r = rectOf(it); if (r.rot) { g.translate(r.x + r.w / 2, r.y + r.h / 2); g.rotate(r.rot); g.translate(-(r.x + r.w / 2), -(r.y + r.h / 2)); }
+    if (it.t === 'img') {
+      const im = imgDe(it); if (im && im.complete && im.naturalWidth) g.drawImage(im, it.x, it.y, it.w, it.h); else { g.fillStyle = '#eee'; g.fillRect(it.x, it.y, it.w, it.h); if (!it.src) { g.fillStyle = '#8a949e'; g.font = '600 24px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('Descargando imagen…', it.x + it.w / 2, it.y + it.h / 2); } }
+      g.strokeStyle = '#9aa4ad'; g.lineWidth = 1; g.strokeRect(it.x, it.y, it.w, it.h);
+      if (it.cap) { g.fillStyle = '#3a4046'; g.font = '600 22px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText(it.cap, it.x, it.y - 8, it.w); }
+    } else if (it.t === 'txt') {
+      g.fillStyle = it.c; g.font = `${it.s}px system-ui, -apple-system, sans-serif`; g.textBaseline = 'top'; g.textAlign = 'left'; lineasTxt(it).forEach((l, i) => g.fillText(l, it.x, it.y + i * it.s * 1.3 + it.s * 0.15));
+    }
+    g.restore();
+  }
+  function hoja(g, pag, omitir) { // dibuja la hoja en coordenadas de página
+    g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); fondoDib(g, pag.fondo);
+    pag.items.forEach(it => { if (it !== omitir) dibItem(g, it); });
+  }
+
+  let editando = null, editNuevo = false, cur = null, base = null, lasso = null;
+  function pintarPag(g) {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#5b6268'; g.fillRect(0, 0, cv.width, cv.height);
+    g.setTransform(dpr * V.s, 0, 0, dpr * V.s, dpr * V.ox, dpr * V.oy); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 12; g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); g.shadowBlur = 0;
+    g.save(); g.beginPath(); g.rect(0, 0, PW, PH); g.clip(); hoja(g, PAG, editando); g.restore();
   }
   function dibujar() {
-    if (dlg.hidden || !PAG) return; const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#5b6268'; g.fillRect(0, 0, cv.width, cv.height);
-    g.setTransform(dpr * V.s, 0, 0, dpr * V.s, dpr * V.ox, dpr * V.oy); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 12; g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); g.shadowBlur = 0;
-    g.save(); g.beginPath(); g.rect(0, 0, PW, PH); g.clip(); hoja(g, PAG, S.sel); g.restore();
+    if (dlg.hidden || !PAG) return; const g = cv.getContext('2d'); pintarPag(g); g.setTransform(dpr * V.s, 0, 0, dpr * V.s, dpr * V.ox, dpr * V.oy);
+    if (cur) (cur.t === 's' ? trazo : dibSh)(g, cur);
+    if (S.sel.length && (S.tool === 'mover' || S.tool === 'lazo')) {
+      const bb = bbox(S.sel), k = 1 / V.s; g.save(); g.strokeStyle = '#2d7ff9'; g.lineWidth = 2 * k; g.setLineDash([8 * k, 6 * k]); g.strokeRect(bb.x - 4 * k, bb.y - 4 * k, bb.w + 8 * k, bb.h + 8 * k); g.setLineDash([]);
+      g.beginPath(); g.moveTo(bb.x + bb.w / 2, bb.y - 4 * k); g.lineTo(bb.x + bb.w / 2, bb.y - 44 * k); g.stroke();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(bb.x + bb.w / 2, bb.y - 44 * k, 12 * k, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#2d7ff9'; g.beginPath(); g.arc(bb.x + bb.w, bb.y + bb.h, 13 * k, 0, 7); g.fill(); g.restore();
+    }
+    if (lasso && lasso.length > 1) { g.save(); const k = 1 / V.s; g.strokeStyle = '#2d7ff9'; g.fillStyle = 'rgba(45,127,249,.10)'; g.lineWidth = 2 * k; g.setLineDash([8 * k, 6 * k]); g.beginPath(); g.moveTo(lasso[0][0], lasso[0][1]); lasso.forEach(p => g.lineTo(p[0], p[1])); g.closePath(); g.fill(); g.stroke(); g.restore(); }
   }
+  function crearBase() { base = document.createElement('canvas'); base.width = cv.width; base.height = cv.height; pintarPag(base.getContext('2d')); }
+  function rapido() { const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(base, 0, 0); g.setTransform(dpr * V.s, 0, 0, dpr * V.s, dpr * V.ox, dpr * V.oy); if (cur) (cur.t === 's' ? trazo : dibSh)(g, cur); }
   function pintarBarra() {
     const c = cuadAct(); q('#cuadSel').innerHTML = IDX.cuads.map(x => `<option value="${x.id}"${x.id === c.id ? ' selected' : ''}>📓 ${esc(x.nombre)}</option>`).join('');
     q('#cuadPag').textContent = (IDX.pag + 1) + '/' + c.pags.length; q('#cuadFondo').value = PAG ? PAG.fondo : 'cuad';
     bar.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === S.tool)));
     bar.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === S.col)));
     bar.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.w === S.w)));
-    q('[data-a=dedo]').setAttribute('aria-pressed', String(S.dedo)); q('[data-a=quitarImg]').hidden = !S.sel;
-    cv.style.cursor = S.tool === 'mover' ? 'grab' : 'crosshair';
+    q('[data-a=dedo]').setAttribute('aria-pressed', String(S.dedo)); q('[data-a=pegar]').hidden = !clip.length;
+    selBar.hidden = !(S.sel.length && (S.tool === 'mover' || S.tool === 'lazo')); selBar.style.top = (bar.offsetHeight + 8) + 'px';
+    cv.style.cursor = S.tool === 'mover' ? 'grab' : S.tool === 'texto' ? 'text' : 'crosshair';
   }
-  const memo = () => { hist.push(PAG.items.map(it => it.t === 'img' ? Object.assign({}, it) : it)); if (hist.length > 60) hist.shift(); };
+  const memo = () => { hist.push(PAG.items.map(it => Object.assign({}, it))); if (hist.length > 60) hist.shift(); };
+
+  // ---------- editor de texto (teclado) ----------
+  function posEd() {
+    if (!editando) return; const r = cv.getBoundingClientRect(), it = editando;
+    ed.style.left = (r.left + V.ox + it.x * V.s) + 'px'; ed.style.top = (r.top + V.oy + it.y * V.s) + 'px'; ed.style.width = Math.max(80, it.w * V.s) + 'px'; ed.style.fontSize = (it.s * V.s) + 'px'; ed.style.color = it.c; ed.style.height = 'auto'; ed.style.height = Math.max(ed.scrollHeight, it.s * V.s * 1.3) + 'px';
+  }
+  function abrirEd(it, nuevo) {
+    editando = it; editNuevo = nuevo; ed.value = it.txt || ''; ed.hidden = false;
+    const r = cv.getBoundingClientRect(), ry = V.oy + it.y * V.s; if (ry > r.height * 0.45) V.oy -= ry - r.height * 0.2; // sube la hoja para que el teclado no tape el texto
+    S.sel = []; pintarBarra(); dibujar(); posEd(); ed.focus();
+  }
+  function cerrarEd() {
+    if (!editando) return; const it = editando, nuevo = editNuevo, val = ed.value.replace(/\s+$/, ''); editando = null; ed.hidden = true;
+    if (nuevo) { if (val) { memo(); it.txt = val; medirTxt(it); PAG.items.push(it); guardarPag(); } }
+    else if (!val) { memo(); PAG.items = PAG.items.filter(x => x !== it); guardarPag(); }
+    else if (val !== it.txt) { memo(); it.txt = val; medirTxt(it); guardarPag(); }
+    dibujar();
+  }
+  ed.addEventListener('input', posEd); ed.addEventListener('blur', () => setTimeout(cerrarEd, 0));
 
   // ---------- lápiz, dedo, pellizco ----------
-  const ptrs = new Map(); let modo = null, cur = null, pin = null, arr = null, lapizActivo = false;
-  const hitImg = (x, y) => { for (let i = PAG.items.length - 1; i >= 0; i--) { const it = PAG.items[i]; if (it.t === 'img' && x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h) return it; } return null; };
-  function borrarEn(x, y) { const r = Math.max(10, 16 / V.s); const n0 = PAG.items.length; PAG.items = PAG.items.filter(it => it.t === 'img' || !it.p.some(p => Math.abs(p[0] - x) < r + it.w && Math.abs(p[1] - y) < r + it.w)); if (PAG.items.length !== n0) dibujar(); }
+  const ptrs = new Map(); let modo = null, pin = null, arr = null, orig = null, mov = false, lapizActivo = false, lapizHasta = 0, penVisto = false, avisoDedo = false, cambio = false, selYa = false;
+  const DIB = ['lapiz', 'resal', 'borra', 'linea', 'flecha', 'rect', 'elipse'];
+  const esPalma = e => e.pointerType === 'touch' && (lapizActivo || performance.now() < lapizHasta || (e.width > 45 && e.height > 45));
   const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const r1 = v => Math.round(v * 10) / 10;
+  function borrarEn(x, y) {
+    const tol = Math.max(10, 16 / V.s), n0 = PAG.items.length;
+    PAG.items = PAG.items.filter(it => (it.t !== 's' && it.t !== 'sh') || !tocaIt(it, x, y, tol)); if (PAG.items.length !== n0) { cambio = true; dibujar(); }
+  }
+  function cancelarAccion() {
+    if (modo === 'dibujo' || modo === 'forma') { hist.pop(); } else if ((modo === 'arr' || modo === 'tam' || modo === 'rot') && orig) { aplicarT(orig, S.sel, mkF(0, 0, 1, 0, 0, 0), 1, 0); hist.pop(); }
+    cur = null; base = null; lasso = null; modo = null; arr = null; orig = null; dibujar();
+  }
+  function iniciarArr(x, y, sx, sy) { memo(); orig = S.sel.map(cl); modo = 'arr'; arr = { x, y, sx, sy }; }
   cv.addEventListener('pointerdown', e => {
-    if (!PAG) return; if (e.pointerType === 'touch' && lapizActivo) return; // palma apoyada mientras se usa el lápiz
+    if (!PAG) return; e.preventDefault(); if (editando) cerrarEd();
+    if (e.pointerType === 'pen') { if (!penVisto) { penVisto = true; aviso('✏️ Apple Pencil detectado', 2500); } if (!lapizActivo && modo && modo !== 'dibujo') { cancelarAccion(); ptrs.clear(); } lapizActivo = true; }
+    if (esPalma(e)) return;
     try { cv.setPointerCapture(e.pointerId); } catch (x) {}
     const [sx, sy] = pos(e); ptrs.set(e.pointerId, { x: sx, y: sy, tipo: e.pointerType });
-    if (e.pointerType === 'pen') lapizActivo = true;
     if (ptrs.size === 2 && [...ptrs.values()].every(p => p.tipo === 'touch')) {
-      if (modo === 'dibujo' && cur && cur.p.length <= 4) { PAG.items = PAG.items.filter(x => x !== cur); hist.pop(); }
-      cur = null; const [a, b] = [...ptrs.values()]; pin = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, s: V.s, ox: V.ox, oy: V.oy }; modo = 'pinza'; dibujar(); return;
+      cancelarAccion(); const [a, b] = [...ptrs.values()]; pin = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, s: V.s, ox: V.ox, oy: V.oy }; modo = 'pinza'; dibujar(); return;
     }
     if (ptrs.size > 1) return;
-    const [x, y] = aPag(sx, sy);
-    if (S.tool === 'mover') {
-      const s = S.sel; if (s && Math.hypot(x - (s.x + s.w), y - (s.y + s.h)) < 30 / V.s + 10) { memo(); modo = 'tam'; arr = { x, y, w: s.w, h: s.h }; return; }
-      const it = hitImg(x, y); S.sel = it; pintarBarra(); dibujar();
-      if (it) { memo(); modo = 'arr'; arr = { x, y, ix: it.x, iy: it.y }; } else { modo = 'pan'; arr = { sx, sy, ox: V.ox, oy: V.oy }; } return;
-    }
+    const [x, y] = aPag(sx, sy), t = S.tool; mov = false;
     const dibuja = e.pointerType === 'pen' || (e.pointerType === 'mouse' && e.button === 0) || (e.pointerType === 'touch' && S.dedo);
-    if (!dibuja) { modo = 'pan'; arr = { sx, sy, ox: V.ox, oy: V.oy }; return; }
-    memo();
-    if (S.tool === 'borra') { modo = 'borra'; borrarEn(x, y); return; }
-    cur = { t: 's', c: S.col, w: S.w, h: S.tool === 'resal' || undefined, p: [[Math.round(x * 10) / 10, Math.round(y * 10) / 10]] }; PAG.items.push(cur); modo = 'dibujo'; dibujar();
+    if (S.sel.length && (t === 'mover' || t === 'lazo')) { // asas de la selección: girar (arriba) y cambiar tamaño (esquina)
+      const bb = bbox(S.sel), rr = 28 / V.s;
+      if (Math.hypot(x - (bb.x + bb.w / 2), y - (bb.y - 44 / V.s)) < rr) { memo(); orig = S.sel.map(cl); modo = 'rot'; arr = { x, y, cx: bb.x + bb.w / 2, cy: bb.y + bb.h / 2, sx, sy }; return; }
+      if (Math.hypot(x - (bb.x + bb.w), y - (bb.y + bb.h)) < rr) { memo(); orig = S.sel.map(cl); modo = 'tam'; arr = { bb, sx, sy }; return; }
+    }
+    if (t === 'mover' || t === 'lazo') {
+      const bb = S.sel.length ? bbox(S.sel) : null, sobre = bb && x >= bb.x && x <= bb.x + bb.w && y >= bb.y && y <= bb.y + bb.h, hit = hitItem(x, y);
+      selYa = !!(hit && S.sel.includes(hit));
+      if (t === 'mover') { if (hit) { if (!S.sel.includes(hit)) S.sel = [hit]; iniciarArr(x, y, sx, sy); } else if (sobre) iniciarArr(x, y, sx, sy); else { S.sel = []; modo = 'pan'; arr = { sx, sy, ox: V.ox, oy: V.oy }; } }
+      else if (sobre || selYa) iniciarArr(x, y, sx, sy); else { S.sel = []; lasso = [[x, y]]; modo = 'lazo'; arr = { sx, sy }; }
+      pintarBarra(); dibujar(); return;
+    }
+    if (t === 'texto') { const hit = hitItem(x, y); modo = 'texto'; arr = { x, y, sx, sy, it: hit && hit.t === 'txt' ? hit : null }; return; }
+    if (!dibuja) {
+      if (e.pointerType === 'touch' && !avisoDedo && !penVisto) { avisoDedo = true; aviso('Con el dedo se mueve la hoja. Para dibujar usa el Apple Pencil, o activa ☝ Dedo.', 6000); }
+      modo = 'pan'; arr = { sx, sy, ox: V.ox, oy: V.oy }; return;
+    }
+    memo(); cambio = false;
+    if (t === 'borra') { modo = 'borra'; borrarEn(x, y); return; }
+    crearBase();
+    if (t === 'lapiz' || t === 'resal') { const pen = e.pointerType === 'pen', pr = pen ? r1(Math.max(0.05, e.pressure || 0.5) * 10) / 10 : null; cur = { t: 's', c: S.col, w: S.w, h: t === 'resal' || undefined, pr: pen && t === 'lapiz' || undefined, p: [pen && t === 'lapiz' ? [r1(x), r1(y), Math.round(Math.max(0.05, e.pressure || 0.5) * 100) / 100] : [r1(x), r1(y)]] }; modo = 'dibujo'; }
+    else { cur = { t: 'sh', k: t, c: S.col, w: S.w, x1: x, y1: y, x2: x, y2: y }; modo = 'forma'; }
+    rapido();
   });
   cv.addEventListener('pointermove', e => {
     const pt = ptrs.get(e.pointerId); if (!pt) return; const [sx, sy] = pos(e); pt.x = sx; pt.y = sy;
@@ -11089,42 +11275,74 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
       const s = Math.max(0.15, Math.min(6, pin.s * d / pin.d)); V.s = s; V.ox = mx - (pin.mx - pin.ox) * s / pin.s; V.oy = my - (pin.my - pin.oy) * s / pin.s; dibujar(); return; }
     if (modo === 'pan') { V.ox = arr.ox + sx - arr.sx; V.oy = arr.oy + sy - arr.sy; dibujar(); return; }
     const [x, y] = aPag(sx, sy);
-    if (modo === 'arr' && S.sel) { S.sel.x = arr.ix + x - arr.x; S.sel.y = arr.iy + y - arr.y; dibujar(); return; }
-    if (modo === 'tam' && S.sel) { const k = Math.max(0.1, (arr.w + x - arr.x) / arr.w); S.sel.w = arr.w * k; S.sel.h = arr.h * k; dibujar(); return; }
+    if (arr && arr.sx != null && !mov && Math.hypot(sx - arr.sx, sy - arr.sy) > 6) mov = true;
+    if (modo === 'arr') { if (mov) { aplicarT(orig, S.sel, mkF(0, 0, 1, 0, x - arr.x, y - arr.y), 1, 0); dibujar(); } return; }
+    if (modo === 'tam') { const bb = arr.bb, k = Math.max(0.1, ((x - bb.x) * bb.w + (y - bb.y) * bb.h) / Math.max(1, bb.w * bb.w + bb.h * bb.h)); aplicarT(orig, S.sel, mkF(bb.x, bb.y, k, 0, 0, 0), k, 0); mov = true; dibujar(); return; }
+    if (modo === 'rot') { let th = Math.atan2(y - arr.cy, x - arr.cx) - Math.atan2(arr.y - arr.cy, arr.x - arr.cx); const g15 = Math.PI / 12, n = Math.round(th / g15); if (Math.abs(th - n * g15) < 0.06) th = n * g15; aplicarT(orig, S.sel, mkF(arr.cx, arr.cy, 1, th, 0, 0), 1, th); mov = true; dibujar(); return; }
+    if (modo === 'lazo') { lasso.push([x, y]); dibujar(); return; }
     if (modo === 'borra') { borrarEn(x, y); return; }
+    if (modo === 'forma' && cur) { cur.x2 = x; cur.y2 = y; rapido(); return; }
     if (modo === 'dibujo' && cur) {
-      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; const r = cv.getBoundingClientRect();
-      evs.forEach(ev => { const [px, py] = aPag(ev.clientX - r.left, ev.clientY - r.top), L = cur.p[cur.p.length - 1]; if (Math.hypot(px - L[0], py - L[1]) * V.s >= 1.2) cur.p.push([Math.round(px * 10) / 10, Math.round(py * 10) / 10]); });
-      dibujar();
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; const r = cv.getBoundingClientRect(), pen = cur.pr;
+      (evs.length ? evs : [e]).forEach(ev => { const [px, py] = aPag(ev.clientX - r.left, ev.clientY - r.top), L = cur.p[cur.p.length - 1]; if (Math.hypot(px - L[0], py - L[1]) * V.s >= 1.2) cur.p.push(pen ? [r1(px), r1(py), Math.round(Math.max(0.05, ev.pressure || 0.5) * 100) / 100] : [r1(px), r1(py)]); });
+      rapido();
     }
   });
   const fin = e => {
-    if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); if (e.pointerType === 'pen') lapizActivo = false;
+    if (!ptrs.has(e.pointerId)) { if (e.pointerType === 'pen') { lapizActivo = false; lapizHasta = performance.now() + 500; } return; }
+    ptrs.delete(e.pointerId); if (e.pointerType === 'pen') { lapizActivo = false; lapizHasta = performance.now() + 500; }
     if (modo === 'pinza') { if (ptrs.size < 2) { modo = ptrs.size ? 'nada' : null; } return; }
     if (ptrs.size) return;
-    if (modo === 'dibujo' || modo === 'borra' || modo === 'arr' || modo === 'tam') guardarPag();
-    modo = null; cur = null; arr = null; dibujar();
+    const m = modo; modo = null; const a = arr; arr = null;
+    if (m === 'dibujo' || m === 'forma') {
+      const c = cur; cur = null; base = null;
+      if (c && (m === 'dibujo' || Math.hypot(c.x2 - c.x1, c.y2 - c.y1) * V.s >= 6)) { PAG.items.push(c); if (m === 'forma') S.sel = []; guardarPag(); } else hist.pop();
+    } else if (m === 'borra') { if (cambio) guardarPag(); else hist.pop(); }
+    else if (m === 'arr' || m === 'tam' || m === 'rot') { if (mov) guardarPag(); else { hist.pop(); if (m === 'arr' && selYa && S.sel.length === 1 && S.sel[0].t === 'txt') abrirEd(S.sel[0], false); } orig = null; }
+    else if (m === 'lazo') { const poly = lasso || []; lasso = null; S.sel = poly.length > 3 ? selPorLazo(poly) : []; }
+    else if (m === 'texto') {
+      if (a && !mov) { if (a.it) abrirEd(a.it, false); else { const s = TXT[S.w] || 44, w = Math.min(PW - a.x - 30, 620); if (w > 80) abrirEd(medirTxt({ t: 'txt', id: uid(), x: Math.max(20, a.x), y: Math.max(20, a.y - s / 2), w, s, c: S.col, txt: '' }), true); } }
+    }
+    pintarBarra(); dibujar();
   };
   cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
   cv.addEventListener('wheel', e => { e.preventDefault(); const [sx, sy] = pos(e);
     if (e.ctrlKey || e.metaKey) { const k = Math.exp(-e.deltaY * 0.0025), s = Math.max(0.15, Math.min(6, V.s * k)); V.ox = sx - (sx - V.ox) * s / V.s; V.oy = sy - (sy - V.oy) * s / V.s; V.s = s; }
     else { V.ox -= e.deltaX; V.oy -= e.deltaY; } dibujar(); }, { passive: false });
-  // gestos de Safari en iPad/iPhone: que no hagan zoom a la página entera
-  ['gesturestart', 'gesturechange'].forEach(t => cv.addEventListener(t, e => e.preventDefault()));
+  ['gesturestart', 'gesturechange', 'contextmenu', 'selectstart', 'dragstart'].forEach(t => cv.addEventListener(t, e => e.preventDefault()));
+  ['touchstart', 'touchmove'].forEach(t => cv.addEventListener(t, e => e.preventDefault(), { passive: false }));
 
-  // ---------- pantallazos ----------
-  async function agregarImagen(canvas, cap) {
+  // ---------- selección: duplicar, copiar, pegar, eliminar ----------
+  const clonar = (it, d) => { const c = cl(it); if (c.id) c.id = uid(); if (d) { if (c.t === 's') c.p = c.p.map(p => [p[0] + d, p[1] + d].concat(p.slice(2))); else if (esLinea(c) || c.t === 'sh') { c.x1 += d; c.y1 += d; c.x2 += d; c.y2 += d; } else { c.x += d; c.y += d; } } return c; };
+  function pegar(items) { if (!items.length || !PAG) return; memo(); const nuevos = items.map(it => clonar(it, 34)); PAG.items.push(...nuevos); nuevos.filter(n => n.t === 'img' && n.src).forEach(n => idbSet('cuad-img:' + n.id, n.src)); S.sel = nuevos; if (S.tool !== 'mover' && S.tool !== 'lazo') S.tool = 'lazo'; guardarPag(); pintarBarra(); dibujar(); }
+  selBar.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const a = b.dataset.s;
+    if (a === 'dup') pegar(S.sel); else if (a === 'copiar') { clip = S.sel.map(cl); pintarBarra(); aviso('Copiado. Usa 📋 Pegar en esta u otra página.'); }
+    else if (a === 'borrar') { memo(); PAG.items = PAG.items.filter(x => !S.sel.includes(x)); S.sel = []; guardarPag(); pintarBarra(); dibujar(); }
+    else if (a === 'nada') { S.sel = []; pintarBarra(); dibujar(); }
+  });
+
+  // ---------- pantallazos y fotos ----------
+  async function agregarImagen(canvas, cap, anchoMax) {
     if (!canvas || canvas.width < 20 || canvas.height < 20) { aviso('⚠️ No hay nada que copiar: abre primero esa vista.'); return; }
     const M = 1600, k = Math.min(1, M / Math.max(canvas.width, canvas.height)), c = document.createElement('canvas'); c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k);
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(canvas, 0, 0, c.width, c.height);
     const src = c.toDataURL('image/jpeg', 0.84);
-    const w = Math.min(PW - 120, c.width), h = w * c.height / c.width;
-    let y = 90; PAG.items.forEach(it => { const b = it.t === 'img' ? it.y + it.h : Math.max(...it.p.map(p => p[1])); if (b + 70 > y) y = b + 70; });
+    const w = Math.min(anchoMax || PW - 120, c.width), h = w * c.height / c.width;
+    let y = 90; if (PAG.items.length && !/^g_/.test(PAG.fondo)) { const bb = bbox(PAG.items); y = Math.max(90, bb.y + bb.h + 70); } else if (/^g_/.test(PAG.fondo)) y = 600;
     if (y + h > PH - 40) { await nuevaPag(); y = 90; }
-    memo(); const it = { t: 'img', id: uid(), x: (PW - w) / 2, y, w, h, src, cap }; PAG.items.push(it); S.sel = S.tool === 'mover' ? it : null;
-    guardarPag(); pintarBarra(); V.oy = Math.min(16, cv.getBoundingClientRect().height / 2 - (y + h / 2) * V.s); dibujar(); aviso('✓ Pegado. Escribe encima con el lápiz; con ✋ Mover lo acomodas o cambias de tamaño.');
+    memo(); const it = { t: 'img', id: uid(), x: (PW - w) / 2, y, w, h, src, cap }; PAG.items.push(it); idbSet('cuad-img:' + it.id, src); S.sel = (S.tool === 'mover' || S.tool === 'lazo') ? [it] : [];
+    guardarPag(); pintarBarra(); V.oy = Math.min(16, cv.getBoundingClientRect().height / 2 - (y + h / 2) * V.s); dibujar(); aviso('✓ Pegado. Con ✋ Mover lo acomodas, giras o cambias de tamaño.');
   }
-  const ahora = () => new Date().toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  async function fotoArchivo(f) {
+    if (!f) return; let bm;
+    try { bm = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch (e) { bm = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(f); }).catch(() => null); }
+    if (!bm) { aviso('⚠️ No se pudo leer esa imagen.'); return; }
+    const w0 = bm.width || bm.naturalWidth, h0 = bm.height || bm.naturalHeight, k = Math.min(1, 1600 / Math.max(w0, h0)), c = document.createElement('canvas'); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    await agregarImagen(c, 'Foto · ' + ahora(), 600);
+  }
+  q('#cuadFoto').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; fotoArchivo(f); });
+  q('#cuadGal').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; fotoArchivo(f); });
   function capPlano() {
     const src = document.getElementById('cad2'); try { if (typeof pv !== 'undefined') pv.draw(); } catch (e) {}
     const m = (document.getElementById('t2sMina') || {}).textContent || '', n = (document.getElementById('t2sNivel') || {}).textContent || '';
@@ -11158,7 +11376,7 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     const cvP = document.createElement('canvas'); cvP.width = PW; cvP.height = PH; const g = cvP.getContext('2d');
     for (let i = 0; i < c.pags.length; i++) {
       const pg = (c.pags[i] === (PAG && PAG.id) ? PAG : await idbGet('cuad-p:' + c.pags[i])) || { fondo: 'blanco', items: [] };
-      await Promise.all(pg.items.filter(it => it.t === 'img').map(it => new Promise(r => { const im = imgDe(it); if (im.complete) r(); else { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); } })));
+      await Promise.all(pg.items.filter(it => it.t === 'img' && it.src).map(it => new Promise(r => { const im = imgDe(it); if (!im || im.complete) r(); else { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); } })));
       g.setTransform(1, 0, 0, 1, 0, 0); hoja(g, pg, null);
       const jpg = new Uint8Array(await (await new Promise(r => cvP.toBlob(r, 'image/jpeg', 0.88))).arrayBuffer());
       const o = 3 + i * 3, W = 595.28, H = 841.89, cont = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
@@ -11171,14 +11389,115 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     const blob = new Blob(partes, { type: 'application/pdf' }), nombre = 'Cuaderno ' + c.nombre.replace(/[\\/:*?"<>|]/g, '') + '.pdf';
     aviso(''); try { await compartirArchivo(blob, nombre, c.nombre, msg); } catch (e) { aviso('⚠️ No se pudo exportar: ' + (e.message || e)); }
   }
-  window.CUAD_TEST = { pdf, agregarImagen, get PAG() { return PAG; }, get IDX() { return IDX; }, hoja };
+
+  // ---------- sincronización con la cuenta ----------
+  let sincBusy = false, sincOtra = false, tS = null, confMsg = false;
+  const hayNube = () => typeof sync !== 'undefined' && sync.session && sync.mode !== 'mcp';
+  function estadoNube(e, t) { nube.dataset.e = e; nube.textContent = e === 'ok' ? '☁ ✓' : e === 'ocup' ? '☁ …' : e === 'err' ? '☁ ⚠' : e === 'login' ? '☁ 🔒' : '☁'; nube.title = t || ''; }
+  function pedirSync(ms) { clearTimeout(tS); if (!IDX || dlg.hidden) return; tS = setTimeout(() => sincronizar(), ms || 4000); }
+  function quitarPaginaLocal(id) {
+    IDX.cuads.forEach(c => { const i = c.pags.indexOf(id); if (i >= 0) c.pags.splice(i, 1); }); delete IDX.pg[id]; delete IDX.suc[id]; idbDel('cuad-p:' + id);
+  }
+  async function aplicarRemota(rp) {
+    if (PAG && rp.id === PAG.id && modo) throw new Error('__ocupado');
+    const loc = IDX.pg[rp.id] ? (PAG && PAG.id === rp.id ? PAG : await idbGet('cuad-p:' + rp.id)) : null;
+    if (loc && loc.su === rp.upd) return; // es lo que este equipo mismo subió
+    if (rp.del) { if (loc && IDX.suc[rp.id]) { loc.su = rp.upd; return; } quitarPaginaLocal(rp.id); return; }
+    const mapa = new Map(); if (loc) (loc.items || []).forEach(it => { if (it.t === 'img' && it.src) mapa.set(it.id, it.src); });
+    const nueva = { id: rp.id, fondo: rp.fondo, items: rp.items || [], mod: Date.now(), su: rp.upd };
+    for (const it of nueva.items) if (it.t === 'img') { it.src = mapa.get(it.id) || (await idbGet('cuad-img:' + it.id)) || null; if (!it.src) IDX.faltan[it.id] = rp.id; else IDX.imgOk[it.id] = 1; }
+    if (loc && IDX.suc[rp.id]) { // se editó aquí y allá: nada se pierde, mi versión queda como página nueva
+      const copia = Object.assign({}, loc, { id: uid(), su: null, mod: Date.now(), items: (loc.items || []).map(cl) }); await idbSet('cuad-p:' + copia.id, copia); IDX.pg[copia.id] = 1; IDX.suc[copia.id] = 1;
+      const c = IDX.cuads.find(c => c.pags.includes(rp.id)); if (c) { c.pags.splice(c.pags.indexOf(rp.id) + 1, 0, copia.id); c.mod = Date.now(); }
+      confMsg = true;
+    }
+    await idbSet('cuad-p:' + rp.id, nueva); IDX.pg[rp.id] = 1; delete IDX.suc[rp.id]; if (!IDX.cuads.some(c => c.pags.includes(rp.id))) IDX.huerf[rp.id] = rp.cuad;
+    if (PAG && PAG.id === rp.id) { PAG = nueva; hist = []; S.sel = []; dibujar(); }
+  }
+  async function aplicarCuads(rcs) {
+    for (const rc of rcs) {
+      if (rc.del) continue; let lc = IDX.cuads.find(c => c.id === rc.id); const rem = (rc.pags || []).filter(id => IDX.pg[id]);
+      if (!lc) { IDX.cuads.push({ id: rc.id, nombre: rc.nombre, pags: rem, su: rc.upd, mod: 0, sm: 0 }); continue; }
+      if (lc.su === rc.upd) continue;
+      const sucio = (lc.mod || 0) > (lc.sm || 0) || !lc.su;
+      if (!sucio) { lc.nombre = rc.nombre; const soloAqui = lc.pags.filter(id => !(rc.pags || []).includes(id) && IDX.suc[id]); lc.pags = rem.concat(soloAqui); lc.su = rc.upd; }
+      else { const extra = rem.filter(id => !lc.pags.includes(id) && !IDX.borr.some(b => b.id === id)); lc.pags = lc.pags.concat(extra); lc.su = rc.upd; lc.mod = Date.now(); }
+    }
+    Object.keys(IDX.huerf).forEach(id => { if (IDX.cuads.some(c => c.pags.includes(id))) { delete IDX.huerf[id]; return; } const c = IDX.cuads.find(c => c.id === IDX.huerf[id]); if (c) { c.pags.push(id); delete IDX.huerf[id]; } });
+    Object.keys(IDX.huerf).forEach(id => { let c = IDX.cuads.find(c => c.nombre === 'Recuperado'); if (!c) { c = { id: uid(), nombre: 'Recuperado', pags: [], mod: Date.now(), sm: 0 }; IDX.cuads.push(c); } c.pags.push(id); delete IDX.huerf[id]; });
+  }
+  async function sPull() {
+    let cur0 = IDX.cur || { u: null, id: '' }, cuadsRem = null;
+    for (let v = 0; v < 400; v++) {
+      const r = await rest.rpc('bhl_cuad_pull', { p_since: cur0.u, p_id: cur0.id, p_limit: 12 }, 90000);
+      if (!cuadsRem) {
+        cuadsRem = r.cuads || [];
+        if (IDX.vacio && cuadsRem.some(c => !c.del) && IDX.cuads.length === 1) { // el cuaderno vacío de estreno no se sube: se usan los de la cuenta
+          IDX.cuads[0].pags.slice().forEach(id => { if (!(PAG && PAG.id === id && modo)) quitarPaginaLocal(id); }); IDX.cuads = []; IDX.vacio = false; IDX.act = null;
+        }
+      }
+      for (const rp of (r.pags || [])) { await aplicarRemota(rp); cur0 = { u: rp.upd, id: rp.id }; IDX.cur = cur0; }
+      await guardarIdx(); if (!r.mas) break;
+    }
+    await aplicarCuads(cuadsRem || []);
+    if (!IDX.cuads.length) { const p = uid(); await idbSet('cuad-p:' + p, { id: p, fondo: 'cuad', items: [], mod: Date.now() }); IDX.cuads.push({ id: uid(), nombre: 'Mi cuaderno', pags: [p], mod: Date.now(), sm: 0 }); IDX.pg[p] = 1; IDX.suc[p] = 1; }
+    if (!IDX.cuads.some(c => c.id === IDX.act)) IDX.act = IDX.cuads[0].id;
+    await bajarImgs();
+    if (PAG && !IDX.pg[PAG.id]) { await abrirPag(0); } else if (PAG) { const c = cuadAct(); IDX.pag = Math.max(0, c.pags.indexOf(PAG.id)); pintarBarra(); }
+  }
+  async function bajarImgs() {
+    const ids = Object.keys(IDX.faltan); for (let i = 0; i < ids.length; i += 2) {
+      const r = await rest.rpc('bhl_cuad_img_bajar', { p_ids: ids.slice(i, i + 2) }, 90000);
+      for (const x of (r || [])) {
+        await idbSet('cuad-img:' + x.id, x.src); IDX.imgOk[x.id] = 1; const pid = IDX.faltan[x.id]; delete IDX.faltan[x.id]; imgs.delete(x.id);
+        const pg = PAG && PAG.id === pid ? PAG : await idbGet('cuad-p:' + pid); if (pg) { pg.items.forEach(it => { if (it.t === 'img' && it.id === x.id) it.src = x.src; }); if (pg !== PAG) await idbSet('cuad-p:' + pid, pg); else dibujar(); }
+      }
+    }
+  }
+  async function sPush() {
+    for (const b of IDX.borr.slice()) { if (b.su) await rest.rpc('bhl_cuad_push_pag', { p_id: b.id, p_cuad: b.cuad, p_fondo: 'blanco', p_items: [], p_del: true, p_base: b.su }, 60000); IDX.borr = IDX.borr.filter(x => x !== b); }
+    for (let pasada = 0; pasada < 3 && Object.keys(IDX.suc).length; pasada++) {
+      for (const id of Object.keys(IDX.suc)) {
+        const pg = PAG && PAG.id === id ? PAG : await idbGet('cuad-p:' + id); if (!pg) { delete IDX.suc[id]; continue; }
+        const c = IDX.cuads.find(c => c.pags.includes(id)), imgsP = (pg.items || []).filter(it => it.t === 'img' && it.src), nuevas = imgsP.filter(it => !IDX.imgOk[it.id]);
+        if (nuevas.length) { const ex = await rest.rpc('bhl_cuad_img_existen', { p_ids: nuevas.map(i => i.id) }, 60000); (ex || []).forEach(i => { IDX.imgOk[i] = 1; }); for (const it of nuevas) { if (IDX.imgOk[it.id]) continue; await rest.rpc('bhl_cuad_img_subir', { p_id: it.id, p_pag: id, p_src: it.src }, 120000); IDX.imgOk[it.id] = 1; } }
+        const modA = pg.mod || 1, r = await rest.rpc('bhl_cuad_push_pag', { p_id: id, p_cuad: c ? c.id : '', p_fondo: pg.fondo, p_items: (pg.items || []).map(it => it.t === 'img' ? Object.assign({}, it, { src: null }) : it), p_del: false, p_base: pg.su || null }, 90000);
+        if (r && r.conflict) { await aplicarRemota(r.row); continue; }
+        pg.su = r.upd; if ((pg.mod || 1) === modA) delete IDX.suc[id]; if (pg !== PAG) await idbSet('cuad-p:' + id, pg); else idbSet('cuad-p:' + id, PAG);
+        await guardarIdx();
+      }
+    }
+    for (const c of IDX.cuads) {
+      if (c.su && (c.mod || 0) <= (c.sm || 0)) continue;
+      for (let intento = 0; intento < 3; intento++) {
+        const modA = c.mod || 1, r = await rest.rpc('bhl_cuad_push_cuad', { p_id: c.id, p_nombre: c.nombre, p_pags: c.pags, p_del: false, p_base: c.su || null }, 60000);
+        if (r && r.conflict) { await aplicarCuads([r.row]); continue; }
+        c.su = r.upd; c.sm = modA; break;
+      }
+    }
+    await guardarIdx();
+  }
+  const horaCorta = () => new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+  async function sincronizar(manual) {
+    if (!IDX) return;
+    if (!hayNube()) { estadoNube('login', 'Inicia sesión en la app para guardar el cuaderno en tu cuenta.'); if (manual) aviso('Inicia sesión (nube de la app) para tener el cuaderno en todos tus equipos.', 6000); return; }
+    if (!navigator.onLine) { estadoNube('err', 'Sin conexión: se sincroniza al volver internet.'); if (manual) aviso('Sin conexión a internet.'); return; }
+    if (sincBusy) { sincOtra = true; return; }
+    sincBusy = true; estadoNube('ocup', 'Sincronizando…');
+    try { if (PAG) await idbSet('cuad-p:' + PAG.id, PAG); await guardarIdx(); await sPull(); await sPush(); estadoNube('ok', 'Sincronizado con tu cuenta · ' + horaCorta()); if (confMsg) { confMsg = false; aviso('⚠ Una página se cambió en otro equipo a la vez. Tu versión quedó como página nueva a continuación; nada se perdió.', 10000); } else if (manual) aviso('✓ Cuaderno sincronizado con tu cuenta.'); }
+    catch (e) { if (e && e.message === '__ocupado') pedirSync(3000); else { estadoNube('err', (e && e.message) || 'Error al sincronizar'); if (manual) aviso('⚠ ' + ((e && e.message) || e), 7000); } }
+    finally { sincBusy = false; if (sincOtra) { sincOtra = false; pedirSync(1500); } }
+  }
+  window.addEventListener('online', () => pedirSync(800));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pedirSync(800); });
+  setInterval(() => { if (!dlg.hidden && !document.hidden) pedirSync(200); }, 60000);
 
   // ---------- botones ----------
   bar.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.t) { S.tool = b.dataset.t; if (S.tool !== 'mover') S.sel = null; guardaPref(); pintarBarra(); dibujar(); return; }
-    if (b.dataset.c) { S.col = b.dataset.c; if (S.tool === 'borra' || S.tool === 'mover') S.tool = 'lapiz'; guardaPref(); pintarBarra(); return; }
-    if (b.dataset.w) { S.w = +b.dataset.w; guardaPref(); pintarBarra(); return; }
+    if (b.dataset.t) { if (editando) cerrarEd(); S.tool = b.dataset.t; if (S.tool !== 'mover' && S.tool !== 'lazo') S.sel = []; guardaPref(); pintarBarra(); dibujar(); return; }
+    if (b.dataset.c) { S.col = b.dataset.c; if (S.sel.length) { memo(); S.sel.forEach(it => { if (it.t !== 'img') it.c = S.col; }); guardarPag(); dibujar(); } else if (['borra', 'mover', 'lazo'].includes(S.tool)) S.tool = 'lapiz'; guardaPref(); pintarBarra(); return; }
+    if (b.dataset.w) { S.w = +b.dataset.w; if (S.sel.length) { memo(); S.sel.forEach(it => { if (it.t === 's' || it.t === 'sh') it.w = S.w; else if (it.t === 'txt') { it.s = TXT[S.w] || 44; medirTxt(it); } }); guardarPag(); dibujar(); } guardaPref(); pintarBarra(); return; }
     const a = b.dataset.a, c = cuadAct();
     if (a === 'cerrar') cerrar();
     else if (a === 'ant') { if (IDX.pag > 0) { await idbSet('cuad-p:' + PAG.id, PAG); abrirPag(IDX.pag - 1); } }
@@ -11186,32 +11505,45 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     else if (a === 'nuevaP') { await idbSet('cuad-p:' + PAG.id, PAG); nuevaPag(); }
     else if (a === 'borrP') {
       if (!confirm('¿Borrar esta página del cuaderno? No se puede deshacer.')) return;
-      const id = c.pags[IDX.pag]; c.pags.splice(IDX.pag, 1); idbDel('cuad-p:' + id);
-      if (!c.pags.length) { const p = uid(); c.pags.push(p); await idbSet('cuad-p:' + p, { id: p, fondo: 'cuad', items: [] }); }
-      await guardarIdx(); abrirPag(Math.min(IDX.pag, c.pags.length - 1));
+      const id = c.pags[IDX.pag]; if (PAG.su) IDX.borr.push({ id, cuad: c.id, su: PAG.su }); c.pags.splice(IDX.pag, 1); idbDel('cuad-p:' + id); delete IDX.pg[id]; delete IDX.suc[id];
+      if (!c.pags.length) { const p = uid(); c.pags.push(p); IDX.pg[p] = 1; IDX.suc[p] = 1; await idbSet('cuad-p:' + p, { id: p, fondo: 'cuad', items: [], mod: Date.now() }); }
+      tocaC(c); await guardarIdx(); abrirPag(Math.min(IDX.pag, c.pags.length - 1));
     }
-    else if (a === 'nuevoC') { const nom = (prompt('Nombre del cuaderno nuevo:', 'Cuaderno ' + (IDX.cuads.length + 1)) || '').trim(); if (!nom) return; await idbSet('cuad-p:' + PAG.id, PAG); const p = uid(); await idbSet('cuad-p:' + p, { id: p, fondo: 'cuad', items: [] }); const nc = { id: uid(), nombre: nom, pags: [p] }; IDX.cuads.push(nc); IDX.act = nc.id; await guardarIdx(); abrirPag(0); }
-    else if (a === 'renC') { const nom = (prompt('Nombre del cuaderno:', c.nombre) || '').trim(); if (!nom) return; c.nombre = nom; await guardarIdx(); pintarBarra(); }
-    else if (a === 'deshacer') { const h = hist.pop(); if (h) { PAG.items = h; S.sel = null; guardarPag(); pintarBarra(); dibujar(); } }
+    else if (a === 'nuevoC') { const nom = (prompt('Nombre del cuaderno nuevo:', 'Cuaderno ' + (IDX.cuads.length + 1)) || '').trim(); if (!nom) return; await idbSet('cuad-p:' + PAG.id, PAG); const p = uid(); await idbSet('cuad-p:' + p, { id: p, fondo: 'cuad', items: [], mod: Date.now() }); IDX.pg[p] = 1; IDX.suc[p] = 1; const nc = { id: uid(), nombre: nom, pags: [p], mod: Date.now(), sm: 0 }; IDX.cuads.push(nc); IDX.act = nc.id; tocaC(nc); await guardarIdx(); abrirPag(0); }
+    else if (a === 'renC') { const nom = (prompt('Nombre del cuaderno:', c.nombre) || '').trim(); if (!nom) return; c.nombre = nom; tocaC(c); pintarBarra(); }
+    else if (a === 'deshacer') { const h = hist.pop(); if (h) { PAG.items = h; S.sel = []; guardarPag(); pintarBarra(); dibujar(); } }
     else if (a === 'dedo') { S.dedo = !S.dedo; guardaPref(); pintarBarra(); aviso(S.dedo ? 'El dedo dibuja (dos dedos para mover y hacer zoom).' : 'El dedo mueve la hoja; dibuja con el lápiz o el mouse.'); }
-    else if (a === 'quitarImg') { if (S.sel) { memo(); PAG.items = PAG.items.filter(x => x !== S.sel); S.sel = null; guardarPag(); pintarBarra(); dibujar(); } }
+    else if (a === 'pegar') pegar(clip);
+    else if (a === 'foto') q('#cuadFoto').click();
+    else if (a === 'galeria') q('#cuadGal').click();
     else if (a === 'capPlano') capPlano();
     else if (a === 'cap3d') cap3d();
     else if (a === 'pdf') pdf();
+    else if (a === 'nube') sincronizar(true);
   });
   q('#cuadSel').addEventListener('change', async e => { await idbSet('cuad-p:' + PAG.id, PAG); IDX.act = e.target.value; await guardarIdx(); abrirPag(0); });
   q('#cuadFondo').addEventListener('change', e => { PAG.fondo = e.target.value; guardarPag(); dibujar(); });
-  window.addEventListener('keydown', e => { if (dlg.hidden) return; if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); q('[data-a=deshacer]').click(); } else if (e.key === 'Escape') cerrar(); });
-  window.addEventListener('resize', () => { if (!dlg.hidden) { tam(); dibujar(); } });
+  window.addEventListener('keydown', e => {
+    if (dlg.hidden) return; const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'textarea' || tag === 'input' || tag === 'select') { if (e.key === 'Escape' && tag === 'textarea') { ed.blur(); } return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); q('[data-a=deshacer]').click(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && S.sel.length) { clip = S.sel.map(cl); pintarBarra(); aviso('Copiado.'); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && clip.length) { e.preventDefault(); pegar(clip); }
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel.length) { e.preventDefault(); selBar.querySelector('[data-s=borrar]').click(); }
+    else if (e.key === 'Escape') cerrar();
+  });
+  window.addEventListener('resize', () => { if (!dlg.hidden) { tam(); dibujar(); posEd(); } });
 
   async function abrir() {
     /* V155: si el 3D estaba en pantalla completa del sistema, esa vista queda por encima de todo y el lápiz pintaba el 3D: se sale primero */
     try { const pb = document.getElementById('v3dPant'); if (pb && pb.getAttribute('aria-pressed') === 'true') pb.click(); if (document.fullscreenElement) await document.exitFullscreen(); else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (e) {}
-    dlg.hidden = false; document.body.style.overflow = 'hidden'; await cargarIdx(); tam();
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+    dlg.hidden = false; document.body.style.overflow = 'hidden'; avisoDedo = false; await cargarIdx(); tam();
     if (!PAG) await abrirPag(IDX.pag || 0); else { pintarBarra(); dibujar(); }
+    estadoNube(hayNube() ? 'ocup' : 'login', hayNube() ? 'Sincronizando…' : 'Inicia sesión en la app para guardar el cuaderno en tu cuenta.'); setTimeout(() => sincronizar(), 700);
   }
-  function cerrar() { if (PAG) idbSet('cuad-p:' + PAG.id, PAG); dlg.hidden = true; document.body.style.overflow = ''; }
+  function cerrar() { if (editando) cerrarEd(); if (PAG) idbSet('cuad-p:' + PAG.id, PAG); const hay = IDX && (Object.keys(IDX.suc).length || IDX.borr.length); dlg.hidden = true; document.body.style.overflow = ''; if (hay) sincronizar(); }
   window.abrirCuaderno = abrir; window.cerrarCuaderno = cerrar;
+  window.CUAD_TEST = { pdf, agregarImagen, get PAG() { return PAG; }, get IDX() { return IDX; }, hoja, S, sincronizar, dibujar, aplicarRemota, aplicarCuads, bbox, tocaIt, medirTxt, V, get clip() { return clip; } };
 
   // ---------- entradas: pestaña en PC/web, botón en la barra de la app, y botón 📓 en el plano y el 3D ----------
   const nav = document.querySelector('nav.tabs');
@@ -11221,7 +11553,7 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     t.addEventListener('click', e => { e.stopPropagation(); abrir(); }); const aj = ab.querySelector('[data-at=ajustes]'); ab.insertBefore(t, aj || null); }
   const atajo = (host, fn, id) => { if (!host) return; const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'regla-btn cu-atajo'; b.textContent = '📓 Al cuaderno'; b.title = 'Pegar esta vista en el cuaderno';
     b.addEventListener('click', async () => { const c = fn === cap3d ? lienzo3d() : null; await abrir(); fn === cap3d ? cap3d(c) : fn(); }); host.appendChild(b); return b; }; // el 3D se copia ANTES de salir de pantalla completa
-  const b3 = atajo(document.getElementById('v3dWrap'), cap3d, 'btnCuad3'); // el dock del 3D lo pone en la columna
+  atajo(document.getElementById('v3dWrap'), cap3d, 'btnCuad3'); // el dock del 3D lo pone en la columna
   const st2 = document.createElement('style'); st2.textContent = `#btnCuad2{top:calc(46% + 116px);right:12px;z-index:7}body.app #btnCuad2{min-height:44px;font-size:.95rem}@media (max-width:899px){#btnCuad2{top:calc(46% + 58px)}}.cadwrap.split3>#btnCuad2{right:calc(50% + 12px)!important}`; document.head.appendChild(st2);
   atajo(document.getElementById('cad2wrap'), capPlano, 'btnCuad2');
 })();
