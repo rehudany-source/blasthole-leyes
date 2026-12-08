@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v159</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v160</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -10999,10 +10999,10 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
 #cuadSub .sep{width:1px;align-self:stretch;background:#3a4046;flex:none}
 #cuadSub .hint{color:#b8c4d0;font-weight:500;padding:0 6px;white-space:nowrap}
 #cuadSub input[type=color]{width:34px;height:34px;padding:0;border:1px solid #4a535b;border-radius:50%;background:none;flex:none}
-#cuadMas{position:absolute;right:8px;z-index:6;display:flex;flex-direction:column;gap:8px;background:rgba(28,31,34,.97);border:1px solid #4a535b;border-radius:12px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.45);color:#eef0f2;font:600 .85rem system-ui,sans-serif}
-#cuadMas[hidden]{display:none}
-#cuadMas button,#cuadMas select{min-height:40px;padding:5px 12px;border-radius:9px;border:1px solid #4a535b;background:#2a3138;color:#fff;font:600 .85rem system-ui,sans-serif;text-align:left}
-#cuadMas label{color:#b8c4d0;font-weight:500;font-size:.78rem}
+#cuadMas,#cuadPdf{position:absolute;right:8px;z-index:6;display:flex;flex-direction:column;gap:8px;background:rgba(28,31,34,.97);border:1px solid #4a535b;border-radius:12px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.45);color:#eef0f2;font:600 .85rem system-ui,sans-serif}
+#cuadMas[hidden],#cuadPdf[hidden]{display:none}
+#cuadMas button,#cuadMas select,#cuadPdf button{min-height:40px;padding:5px 12px;border-radius:9px;border:1px solid #4a535b;background:#2a3138;color:#fff;font:600 .85rem system-ui,sans-serif;text-align:left}
+#cuadMas label,#cuadPdf label{color:#b8c4d0;font-weight:500;font-size:.78rem}
 #cuadTxt{position:fixed;z-index:95;background:rgba(255,255,255,.93);border:2px dashed #2d7ff9;border-radius:4px;padding:2px 4px;margin:0;resize:none;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;line-height:1.3;outline:none;-webkit-user-select:text;user-select:text;box-sizing:border-box;min-width:80px;touch-action:auto}
 #cuadTxt[hidden]{display:none}`;
   document.head.appendChild(st);
@@ -11016,11 +11016,11 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
 <span class="cu-g"><button type="button" data-a="pdf">📄 PDF</button><button type="button" data-a="nube" id="cuadNube" data-e="login" title="Sincronizar con tu cuenta">☁</button><button type="button" data-a="mas" title="Más opciones">⋯</button></span>
 <span id="cuadMsg"></span></div>
 <div id="cuadSub" hidden></div>
-<div id="cuadMas" hidden><label>Tamaño de hoja</label><span class="cu-g"><select id="cuadTam" aria-label="Tamaño de la hoja">${Object.keys(TAMS).map(k => `<option value="${k}">${k === 'A5' ? 'A5 (pequeña)' : k === 'A3' ? 'A3 (grande)' : k}</option>`).join('')}</select><select id="cuadOri" aria-label="Orientación"><option value="v">Vertical</option><option value="h">Horizontal</option></select></span><button type="button" data-a="tamTodas">📐 Aplicar este tamaño a todo el cuaderno</button><label>Plantilla de esta página</label><select id="cuadFondo" aria-label="Fondo o plantilla de la página"><optgroup label="Papel">${FONDOS.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('')}</optgroup><optgroup label="Geología">${FGEO.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('')}</optgroup></select><button type="button" data-a="nuevoC">＋ Cuaderno nuevo</button><button type="button" data-a="renC">✎ Cambiar nombre del cuaderno</button><button type="button" data-a="borrP">🗑 Borrar esta página</button></div>
+<div id="cuadPdf" hidden><label>Crear PDF</label><button type="button" data-a="pdf1">📄 Solo esta hoja</button><button type="button" data-a="pdfT">📚 Todo el cuaderno</button></div><div id="cuadMas" hidden><label>Tamaño de hoja</label><span class="cu-g"><select id="cuadTam" aria-label="Tamaño de la hoja">${Object.keys(TAMS).map(k => `<option value="${k}">${k === 'A5' ? 'A5 (pequeña)' : k === 'A3' ? 'A3 (grande)' : k}</option>`).join('')}</select><select id="cuadOri" aria-label="Orientación"><option value="v">Vertical</option><option value="h">Horizontal</option></select></span><button type="button" data-a="tamTodas">📐 Aplicar este tamaño a todo el cuaderno</button><label>Plantilla de esta página</label><select id="cuadFondo" aria-label="Fondo o plantilla de la página"><optgroup label="Papel">${FONDOS.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('')}</optgroup><optgroup label="Geología">${FGEO.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('')}</optgroup></select><button type="button" data-a="nuevoC">＋ Cuaderno nuevo</button><button type="button" data-a="renC">✎ Cambiar nombre del cuaderno</button><button type="button" data-a="borrP">🗑 Borrar esta página</button></div>
 <canvas id="cuadCv"></canvas><textarea id="cuadTxt" hidden spellcheck="false" autocapitalize="sentences"></textarea>
 <input type="file" id="cuadFoto" accept="image/*" capture="environment" hidden><input type="file" id="cuadGal" accept="image/*" hidden>`;
   document.body.appendChild(dlg);
-  const q = s => dlg.querySelector(s), cv = q('#cuadCv'), bar = q('#cuadBar'), msg = q('#cuadMsg'), sub = q('#cuadSub'), mas = q('#cuadMas'), ed = q('#cuadTxt'), nube = q('#cuadNube');
+  const q = s => dlg.querySelector(s), cv = q('#cuadCv'), bar = q('#cuadBar'), msg = q('#cuadMsg'), sub = q('#cuadSub'), mas = q('#cuadMas'), pdfp = q('#cuadPdf'), ed = q('#cuadTxt'), nube = q('#cuadNube');
   const aviso = (t, ms) => { msg.textContent = t; clearTimeout(aviso.t); if (t) aviso.t = setTimeout(() => { msg.textContent = ''; }, ms || 3500); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const ahora = () => new Date().toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -11243,7 +11243,7 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     const grp = t => (t === 'lapiz' || t === 'resal') ? 'lapiz' : FORMAS.some(f => f[0] === t) ? 'linea' : t;
     bar.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(grp(S.tool) === b.dataset.t)));
     q('[data-a=pegar]').hidden = !clip.length;
-    sub.innerHTML = subHTML(); sub.hidden = false; sub.style.top = (bar.offsetHeight + 8) + 'px'; mas.style.top = (bar.offsetHeight + 4) + 'px';
+    sub.innerHTML = subHTML(); sub.hidden = false; sub.style.top = (bar.offsetHeight + 8) + 'px'; mas.style.top = pdfp.style.top = (bar.offsetHeight + 4) + 'px';
     const tx = S.sel.filter(i => i.t === 'txt');
     sub.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === S.col)));
     sub.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.w === S.w)));
@@ -11290,7 +11290,7 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
   }
   function iniciarArr(x, y, sx, sy) { memo(); orig = S.sel.map(cl); modo = 'arr'; arr = { x, y, sx, sy }; }
   cv.addEventListener('pointerdown', e => {
-    if (!PAG) return; e.preventDefault(); mas.hidden = true; if (editando) cerrarEd();
+    if (!PAG) return; e.preventDefault(); mas.hidden = true; pdfp.hidden = true; if (editando) cerrarEd();
     if (e.pointerType === 'pen') { if (!penVisto) { penVisto = true; aviso('✏️ Apple Pencil detectado', 2500); } if (!lapizActivo && modo && modo !== 'dibujo') { cancelarAccion(); ptrs.clear(); } lapizActivo = true; }
     if (esPalma(e)) return;
     try { cv.setPointerCapture(e.pointerId); } catch (x) {}
@@ -11432,10 +11432,10 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
   const cap3d = c => agregarImagen(c === undefined ? lienzo3d() : c, 'Vista 3D · ' + ahora());
 
   // ---------- PDF (una hoja A4 por página) ----------
-  async function pdf() {
+  async function pdf(solo) {
     aviso('Armando el PDF…', 60000); await new Promise(r => setTimeout(r, 30));
     if (PAG) await idbSet('cuad-p:' + PAG.id, PAG);
-    const c = cuadAct(), enc = new TextEncoder(), partes = [], ofs = []; let n = 0;
+    const c0 = cuadAct(), c = { nombre: c0.nombre, pags: solo && PAG ? [PAG.id] : c0.pags }, enc = new TextEncoder(), partes = [], ofs = []; let n = 0;
     const add = b => { partes.push(b); n += b.length; }, obj = (i, cuerpo) => { ofs[i] = n; add(enc.encode(`${i} 0 obj\n`)); cuerpo(); add(enc.encode('\nendobj\n')); };
     const kids = c.pags.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
     add(enc.encode('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
@@ -11454,7 +11454,7 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     }
     const tot = 3 + c.pags.length * 3, xr = n; let x = `xref\n0 ${tot}\n0000000000 65535 f \n`; for (let i = 1; i < tot; i++) x += String(ofs[i]).padStart(10, '0') + ' 00000 n \n';
     add(enc.encode(x + `trailer\n<< /Size ${tot} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`));
-    fijarTam(PAG); const blob = new Blob(partes, { type: 'application/pdf' }), nombre = 'Cuaderno ' + c.nombre.replace(/[\\/:*?"<>|]/g, '') + '.pdf';
+    fijarTam(PAG); const blob = new Blob(partes, { type: 'application/pdf' }), nombre = 'Cuaderno ' + c.nombre.replace(/[\\/:*?"<>|]/g, '') + (solo ? ' hoja ' + ((IDX.pag || 0) + 1) : '') + '.pdf';
     aviso(''); try { await compartirArchivo(blob, nombre, c.nombre, msg); } catch (e) { aviso('⚠️ No se pudo exportar: ' + (e.message || e)); }
   }
 
@@ -11574,9 +11574,9 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     if (b.dataset.sty) { const k = b.dataset.sty, tx = S.sel.filter(i => i.t === 'txt'); if (tx.length) { const nv = !tx[0][k]; memo(); tx.forEach(i => { i[k] = nv || undefined; medirTxt(i); }); guardarPag(); dibujar(); } else { const kk = k === 'b' ? 'tb' : 'ti'; S[kk] = !S[kk]; guardaPref(); } pintarBarra(); return; }
     if (b.dataset.s) { selAccion(b.dataset.s); return; }
     const a = b.dataset.a, c = cuadAct();
-    if (['nuevoC', 'renC', 'borrP', 'tamTodas'].includes(a)) mas.hidden = true;
+    if (['nuevoC', 'renC', 'borrP', 'tamTodas'].includes(a)) mas.hidden = true; if (a !== 'pdf') pdfp.hidden = true;
     if (a === 'cerrar') cerrar();
-    else if (a === 'mas') mas.hidden = !mas.hidden;
+    else if (a === 'mas') { mas.hidden = !mas.hidden; pdfp.hidden = true; }
     else if (a === 'tamTodas') { const t = PAG.tam; for (const id of c.pags) { if (id === PAG.id) continue; const pg = await idbGet('cuad-p:' + id); if (!pg) continue; if (t) pg.tam = t; else delete pg.tam; pg.mod = Date.now(); await idbSet('cuad-p:' + id, pg); IDX.suc[id] = 1; IDX.pg[id] = 1; } guardarPag(); aviso('✓ Todas las páginas de este cuaderno tienen ahora el mismo tamaño.'); }
     else if (a === 'ant') { if (IDX.pag > 0) { await idbSet('cuad-p:' + PAG.id, PAG); abrirPag(IDX.pag - 1); } }
     else if (a === 'sig') { await idbSet('cuad-p:' + PAG.id, PAG); if (IDX.pag < c.pags.length - 1) abrirPag(IDX.pag + 1); else nuevaPag(); }
@@ -11597,10 +11597,12 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
     else if (a === 'galeria') q('#cuadGal').click();
     else if (a === 'capPlano') capPlano();
     else if (a === 'cap3d') cap3d();
-    else if (a === 'pdf') pdf();
+    else if (a === 'pdf') { const t = q('[data-a=pdf1]'); if (t) t.textContent = '📄 Solo esta hoja (' + ((IDX.pag || 0) + 1) + ' de ' + c.pags.length + ')'; mas.hidden = true; pdfp.hidden = !pdfp.hidden; }
+    else if (a === 'pdf1') pdf(true);
+    else if (a === 'pdfT') pdf(false);
     else if (a === 'nube') sincronizar(true);
   };
-  bar.addEventListener('click', onClick); sub.addEventListener('click', onClick); mas.addEventListener('click', onClick);
+  bar.addEventListener('click', onClick); sub.addEventListener('click', onClick); mas.addEventListener('click', onClick); pdfp.addEventListener('click', onClick);
   sub.addEventListener('change', e => {
     const t = e.target;
     if (t.matches('[data-ts]')) { S.ts = +t.value; const tx = S.sel.filter(i => i.t === 'txt'); if (tx.length) { memo(); tx.forEach(i => { i.s = S.ts; medirTxt(i); }); guardarPag(); dibujar(); } guardaPref(); pintarBarra(); }
