@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v161</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v162</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -4586,6 +4586,11 @@ function aplicarDilucion(r, shapes, banco, area, densProm) {
   const upd = () => { const o = {}; ids.forEach(id => { o[id] = id === 'desOn' ? $(id).checked : $(id).value; }); try { localStorage.setItem('bhl-des', JSON.stringify(o)); } catch (e) {} t2._perfil = null; computeT2(); pv.draw(); };
   ids.forEach(id => $(id) && $(id).addEventListener('change', upd));
 })();
+// V162: bloque(s) / proyecto(s) de donde salen los taladros del promedio (p. ej. «5-658-46 (15 tal)»)
+function bloquesDe(its) {
+  const m = new Map(); (its || []).forEach(i => { const n = (i.hole || i).pname || ''; if (n) m.set(n, (m.get(n) || 0) + 1); });
+  return [...m].sort((a, b) => b[1] - a[1]).map(([n, c]) => m.size > 1 ? `${n} (${c} tal)` : n).join(' + ');
+}
 function computeT2() {
   t2.result = null;
   const tiles = $('t2Tiles');
@@ -4645,7 +4650,7 @@ function computeT2() {
     groups = gs.map(g => {
       const it = g.keys.map(k => byKey.get(k)).filter(Boolean), gw = weightedAverage(it, opts);
       const pid = g.s && g.s.pid && t2.projs.some(p => p.id === g.s.pid) ? g.s.pid : '';
-      return { idx: g.i, label: g.s ? `Polígono ${g.i + 1}` : 'Taladros sueltos', pid, pname: pid ? (t2.projs.find(p => p.id === pid) || {}).name : '', lim: g.s && g.s.lim || null, w: g.s && g.s.w != null ? g.s.w : null, n: it.length, mass: gw.tonnage || gw.wsum || 0, tonnage: gw.tonnage, fields: Object.fromEntries(AVG_FIELDS.map(f => [f.k, gw.res[f.k].mean])) };
+      return { idx: g.i, bloques: bloquesDe(it), label: g.s ? `Polígono ${g.i + 1}` : 'Taladros sueltos', pid, pname: pid ? (t2.projs.find(p => p.id === pid) || {}).name : '', lim: g.s && g.s.lim || null, w: g.s && g.s.w != null ? g.s.w : null, n: it.length, mass: gw.tonnage || gw.wsum || 0, tonnage: gw.tonnage, fields: Object.fromEntries(AVG_FIELDS.map(f => [f.k, gw.res[f.k].mean])) };
     });
     const live = groups.filter(g => g.n), exp = live.filter(g => g.w != null), auto = live.filter(g => g.w == null);
     const sinLey = groups.filter(g => !g.n && g.w != null);
@@ -4675,12 +4680,12 @@ function computeT2() {
   }
   const pids = [...new Set(items.map(i => i.hole.pid))];
   const wEst = w.rows.filter(r => r.ley.est).reduce((s, r) => s + r.w, 0);
-  t2.result = { dens, tonMetodo, area: area || null, banco, densProm, qc: qcBad.length || qcWarn.length ? { bad: qcBad, warn: qcWarn } : null, nEst: est.items.length, estPct: w.wsum ? 100 * wEst / w.wsum : 0, idw: est.items.length ? idwCfg() : null, n: items.length, keys: items.map(i => i.hole.ck), projectIds: pids, projectNames: pids.map(id => (t2.projs.find(p => p.id === id) || {}).name), tonnage: w.tonnage, wsum: w.wsum, B, E, H, profUnica: true, fields, groups, weighted, depthDef: w.depthDef, densDef: w.densDef, rows: w.rows.map(r => Object.assign({ ck: r.hole.ck, id: r.hole.id, pname: r.hole.pname, depth: r.depth, density: r.density, w: r.w }, r.ley.est || r.ley.des ? { [r.ley.des ? 'des' : 'est']: 1, ley: Object.fromEntries(AVG_FIELDS.map(F => [F.k, r.ley[F.k]]).filter(x => x[1] != null)), estN: r.ley.estN, estD: r.ley.estD } : {})) };
+  t2.result = { bloques: bloquesDe(items), dens, tonMetodo, area: area || null, banco, densProm, qc: qcBad.length || qcWarn.length ? { bad: qcBad, warn: qcWarn } : null, nEst: est.items.length, estPct: w.wsum ? 100 * wEst / w.wsum : 0, idw: est.items.length ? idwCfg() : null, n: items.length, keys: items.map(i => i.hole.ck), projectIds: pids, projectNames: pids.map(id => (t2.projs.find(p => p.id === id) || {}).name), tonnage: w.tonnage, wsum: w.wsum, B, E, H, profUnica: true, fields, groups, weighted, depthDef: w.depthDef, densDef: w.densDef, rows: w.rows.map(r => Object.assign({ ck: r.hole.ck, id: r.hole.id, pname: r.hole.pname, depth: r.depth, density: r.density, w: r.w }, r.ley.est || r.ley.des ? { [r.ley.des ? 'des' : 'est']: 1, ley: Object.fromEntries(AVG_FIELDS.map(F => [F.k, r.ley[F.k]]).filter(x => x[1] != null)), estN: r.ley.estN, estD: r.ley.estD } : {})) };
   aplicarDilucion(t2.result, t2.shapes.map(s => s.pts), banco, area, densProm);
   if (t2.result.dil && !t2.result.dil.sinTon) t2.result.tonMetodo = (t2.result.tonMetodo || 'area') + '+desmonte';
-  renderTiles(t2.result, (pids.length > 1 ? `Avance nuevo · ${pids.length} proyectos` : 'Avance nuevo') + (weighted ? ' · con pesos' : ''));
+  renderTiles(t2.result, (t2.result.bloques ? `Avance nuevo · ⛏ ${t2.result.bloques}` : pids.length > 1 ? `Avance nuevo · ${pids.length} proyectos` : 'Avance nuevo') + (weighted ? ' · con pesos' : ''));
   const notes = [];
-  if (pids.length > 1) notes.push(`Incluye ${t2.result.projectNames.join(' + ')}.`);
+  if (t2.result.bloques) notes.push(`⛏ Estás minando el bloque: ${t2.result.bloques}.` + (t2.result.groups && t2.result.groups.length > 1 ? ' Por polígono: ' + t2.result.groups.filter(g => g.bloques).map(g => `P${g.idx + 1} → ${g.bloques}`).join(' · ') + '.' : ''));
   { const d = t2.result.dil; if (d && !d.sinTon) notes.push(`Dilución: ${Math.round(d.t).toLocaleString('es-PE')} t de desmonte (${d.pct.toFixed(0)} % del tonelaje, ${Math.round(d.area).toLocaleString('es-PE')} m² en polígonos sin taladros) con Fe ${d.fe} y densidad ${d.dens}${d.perfilN === 'modelo' ? '; leyes del bloque del modelo de MinePlan' : d.perfilN ? `; FeO, S y demás del promedio de ${d.perfilN} muestras de tu base con ese Fe` : '; sin muestras parecidas en tu base: solo se diluye el Fe'}.`); else if (d && d.sinTon) notes.push(`El avance entra ${Math.round(d.area)} m² en desmonte, pero falta el tonelaje del mineral para calcular la dilución.`); }
   if (wNote) notes.push(wNote);
   const lista = ks => { const l = labelsFor(ks); return l.length > 12 ? l.slice(0, 12).join(', ') + ` y ${l.length - 12} más` : l.join(', '); };
@@ -7848,7 +7853,7 @@ body.v3fullon { overflow: hidden; }`;
       const resumenAv = () => {
         const r = t2.result; if (!r || !t2.shapes.length) return '';
         const f = (AVG_FIELDS || []).filter(F => r.fields && r.fields[F.k] && r.fields[F.k].mean != null).map(F => `${F.label} <b>${fmt(r.fields[F.k].mean, F.dec, '—')}</b>`).join(' · ');
-        return `<div style="margin-top:4px;border-top:1px solid #3a434b;padding-top:4px"><b>${t2.shapes.length}</b> polígono(s) · <b>${r.n || 0}</b> taladros${r.nEst ? ` (${r.nEst} estimados)` : ''}${r.tonnage ? ` · <b>${Math.round(r.tonnage).toLocaleString('es-PE')} t</b>` : ''}<div>${f || 'Sin leyes en los taladros de este polígono.'}</div></div>`;
+        return `<div style="margin-top:4px;border-top:1px solid #3a434b;padding-top:4px">${r.bloques ? `⛏ Bloque: <b style="color:#ffd60a">${r.bloques}</b><br>` : ''}${r.groups && r.groups.length > 1 ? r.groups.filter(g => g.bloques).map(g => `<span style="opacity:.85">P${g.idx + 1}: ${g.bloques}</span>`).join(' · ') + '<br>' : ''}<b>${t2.shapes.length}</b> polígono(s) · <b>${r.n || 0}</b> taladros${r.nEst ? ` (${r.nEst} estimados)` : ''}${r.tonnage ? ` · <b>${Math.round(r.tonnage).toLocaleString('es-PE')} t</b>` : ''}<div>${f || 'Sin leyes en los taladros de este polígono.'}</div></div>`;
       };
       const paint = () => {
         btn.setAttribute('aria-pressed', String(P3.on)); box.hidden = !P3.on;
@@ -7940,9 +7945,9 @@ body.v3fullon { overflow: hidden; }`;
             const sc = v3Proy(M, W, H, cx - o[0], cy - o[1], (zT(cx, cy) + 1 - o[2]) * ex); if (!sc) return;
             const mat = fe == null ? '' : fe < 20 ? 'Desmonte' : fe < 30 ? 'Marginal' : sf == null ? '' : sf <= 0.30 ? 'M1' : sf <= 0.60 ? 'M2' : sf <= 0.90 ? 'M3' : sf <= 1.5 ? 'M4' : 'M5';
             const t = g.tonnage || g.mass || 0, L1 = `P${i + 1} · ${g.n != null ? g.n + ' tal' : ''}${t ? ' · ' + Math.round(t).toLocaleString('es-PE') + ' t' : ''}`, L2 = fe == null ? 'sin leyes' : `Fe ${fe.toFixed(1)}${sf != null ? ' · S/FeS ' + sf.toFixed(2) : ''}${mat ? ' · ' + mat : ''}`;
-            ctx.save(); ctx.font = '700 12px system-ui,sans-serif'; const w = Math.max(ctx.measureText(L1).width, ctx.measureText(L2).width) + 14;
-            ctx.fillStyle = 'rgba(15,18,22,.86)'; ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sc[0] - w / 2, sc[1] - 20, w, 38, 7) : ctx.rect(sc[0] - w / 2, sc[1] - 20, w, 38); ctx.fill(); ctx.stroke();
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffd60a'; ctx.fillText(L1, sc[0], sc[1] - 8); ctx.fillStyle = '#fff'; ctx.fillText(L2, sc[0], sc[1] + 8); ctx.restore();
+            const L0 = g.bloques || (sh.length === 1 && R.bloques) || ''; ctx.save(); ctx.font = '700 12px system-ui,sans-serif'; const w = Math.max(ctx.measureText(L1).width, ctx.measureText(L2).width, L0 ? ctx.measureText('⛏ ' + L0).width : 0) + 14, hh = L0 ? 54 : 38;
+            ctx.fillStyle = 'rgba(15,18,22,.86)'; ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sc[0] - w / 2, sc[1] - 20, w, hh, 7) : ctx.rect(sc[0] - w / 2, sc[1] - 20, w, hh); ctx.fill(); ctx.stroke();
+            const dy = L0 ? 16 : 0; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; if (L0) { ctx.fillStyle = '#7ee0ff'; ctx.fillText('⛏ ' + L0, sc[0], sc[1] - 8); } ctx.fillStyle = '#ffd60a'; ctx.fillText(L1, sc[0], sc[1] - 8 + dy); ctx.fillStyle = '#fff'; ctx.fillText(L2, sc[0], sc[1] + 8 + dy); ctx.restore();
           });
         } catch (e) {}
         if (!P3.pts.length) return;
