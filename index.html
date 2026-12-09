@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v160</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v161</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -7340,7 +7340,7 @@ async function v3Construir() {
     v3.buf.ter = v3Malla(P, C, N, I);
     // V158: versión simplificada del terreno (1 de cada s nodos) que se usa mientras se gira; en reposo se dibuja completo
     if (v3.u32 && I.length > 240000) {
-      const s = I.length > 1500000 ? 4 : I.length > 700000 ? 3 : 2, L = [], idx = (a, b) => b * nx + a;
+      const s = I.length > 1500000 ? 3 : 2, L = [], idx = (a, b) => b * nx + a;
       for (let b = 0; b + s < ny; b += s) for (let a = 0; a + s < nx; a += s) { const k = idx(a, b), k1 = idx(a + s, b), k2 = idx(a, b + s), k3 = idx(a + s, b + s); if (ok[k] && ok[k1] && ok[k2] && ok[k3]) L.push(k, k1, k2, k1, k3, k2); }
       const gl = v3.gl, U = new Uint32Array(L), bf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, U, gl.STATIC_DRAW);
       v3.buf.ter.il = bf; v3.buf.ter.nil = U.length;
@@ -7434,7 +7434,9 @@ function v3Proy(M, W, H, x, y, z) { const X = M[0] * x + M[4] * y + M[8] * z + M
 function v3Dibujar() { if (v3.need) return; v3.need = true; requestAnimationFrame(() => { v3.need = false; v3Pintar(); }); }
 function v3Pintar() {
   const gl = v3.gl, cv = $('v3dCv'); if (!gl || !cv || !v3Vis()) return;
-  const mov = !!v3.mov, dpr = Math.min(mov ? 1.25 : 2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+  // V160: calidad adaptativa al girar: parte en calidad completa y solo baja (malla simplificada / menos resolución / sin textos) si el equipo no da 40 cuadros por segundo
+  const tNow = performance.now(); if (v3.mov) { const dt = tNow - (v3.tp || tNow); if (dt > 0 && dt < 500) { if (dt > 42) { v3.lvl = Math.min(2, (v3.lvl || 0) + 1); v3.okn = 0; } else if (dt < 24 && v3.lvl > 0 && ++v3.okn > 10) { v3.lvl--; v3.okn = 0; } } v3.tp = tNow; } else { v3.tp = 0; }
+  const lv = v3.mov ? (v3.lvl || 0) : 0, mov = lv > 0, dpr = Math.min(lv === 0 ? 2 : lv === 1 ? 1.5 : 1, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0.09, 0.11, 0.13, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.useProgram(v3.prog);
