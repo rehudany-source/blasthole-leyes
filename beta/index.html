@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v165</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v166</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -10537,6 +10537,7 @@ async function sincronizar() {
 
 // ---- Indicador y ventana de inicio de sesión ----
 function pintarSync(estado, cambios) {
+  try { window.revisarCuad && window.revisarCuad(); } catch (e) {}
   const b = $('btnSync'); if (!b) return;
   b.hidden = false;
   b.dataset.estado = estado;
@@ -11682,6 +11683,10 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
   atajo(document.getElementById('v3dWrap'), cap3d, 'btnCuad3'); // el dock del 3D lo pone en la columna
   const st2 = document.createElement('style'); st2.textContent = `#btnCuad2{top:calc(46% + 116px);right:12px;z-index:7}body.app #btnCuad2{min-height:44px;font-size:.95rem}@media (max-width:899px){#btnCuad2{top:calc(46% + 58px)}}.cadwrap.split3>#btnCuad2{right:calc(50% + 12px)!important}`; document.head.appendChild(st2);
   atajo(document.getElementById('cad2wrap'), capPlano, 'btnCuad2');
+  // V166: el Cuaderno solo lo ve el administrador (pestaña, botón de la app y atajos 📓)
+  const st3 = document.createElement('style'); st3.textContent = 'body:not(.cuad-ok) #tabBtn4,body:not(.cuad-ok) #appBar [data-cuad],body:not(.cuad-ok) #btnCuad2,body:not(.cuad-ok) #btnCuad3{display:none!important}'; document.head.appendChild(st3);
+  const revisarCuad = () => { let ok = false; try { ok = esAdmin(); } catch (e) {} document.body.classList.toggle('cuad-ok', ok); if (!ok && !dlg.hidden) cerrar(); };
+  window.revisarCuad = revisarCuad; revisarCuad();
 })();
 
 iniciarSync();
