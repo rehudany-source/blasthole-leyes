@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v166</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v167</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -10369,7 +10369,7 @@ async function marcarEnConflicto(store, id, on) {
   if (on) r._conflicto = true; else delete r._conflicto; await dbPut(store, r);
 }
 // Resolver: 'local' = queda la versión de este equipo (se vuelve a subir, gana); 'nube' = queda la de la nube
-async function resolverConflicto(store, id, cual) {
+async function resolverConflicto(store, id, cual, enLote) {
   const cs = await leerConflictos(); const c = cs.find(x => x.store === store && x.id === id); if (!c) return;
   const remMod = (c.remoto && c.remoto._mod) || 0;
   if (cual === 'local') {
@@ -10382,8 +10382,8 @@ async function resolverConflicto(store, id, cual) {
     if (c.remotoBorrado) { if (store === 'limites') await idbSet('limites', ((await idbGet('limites')) || []).filter(l => l.id !== id)); else await dbDel(store, id); }
     else { const rec = Object.assign({}, c.remoto, { _dirty: false, _base: remMod }); if (store === 'limites') { const L = (await idbGet('limites')) || []; const i = L.findIndex(l => l.id === id); if (i >= 0) L[i] = rec; else L.push(rec); await idbSet('limites', L); } else await dbPut(store, rec); }
   }
-  await idbSet('bhl-conflictos', cs.filter(x => x !== c));
-  await loadLibrary(); await loadLimits(); pedirSync(100);
+  await idbSet('bhl-conflictos', ((await leerConflictos()) || []).filter(x => !(x.store === store && x.id === id)));
+  if (!enLote) { await loadLibrary(); await loadLimits(); pedirSync(100); }
 }
 // Respuesta de bhl_push: número de filas que la nube aceptó (null si no se sabe)
 const aceptadas = r => (typeof r === 'number' ? r : r != null && !isNaN(parseInt(r, 10)) ? parseInt(r, 10) : null);
@@ -10781,20 +10781,46 @@ $('dlgSync').addEventListener('click', e => { if (e.target === $('dlgSync')) $('
 })();
 
 // ---- V44 (A-03): lista de conflictos en la ventana de la cuenta ----
+// V167: conflictos automáticos. Casi todos venían de cargar la base de leyes en dos equipos: cada uno actualizó la copia de leyes
+// de todos los proyectos y chocaban aunque los taladros fueran los mismos. Si solo difiere eso, se resuelve solo (gana la copia con más leyes).
+const IGN_CONF = new Set(['modPor', 'modEn', 'leyesBase', 'leyesBaseLabel', 'leyesBaseFecha', 'bb', 'area']);
+const estable = (o, top) => Array.isArray(o) ? '[' + o.map(x => estable(x)).join(',') + ']' : o && typeof o === 'object' ? '{' + Object.keys(o).filter(k => o[k] !== undefined && !(top && (k[0] === '_' || IGN_CONF.has(k)))).sort().map(k => JSON.stringify(k) + ':' + estable(o[k])).join(',') + '}' : JSON.stringify(o === undefined ? null : o);
+function decidirConf(c) {
+  if (!c.remoto || c.remotoBorrado || !c.local) return null;
+  if (estable(c.local, true) !== estable(c.remoto, true)) return null;
+  const nD = r => ((r && r.leyesBase) || []).filter(l => l && l.hasData).length, a = nD(c.local), b = nD(c.remoto);
+  if (a !== b) return a > b ? 'local' : 'nube';
+  return String(c.local.leyesBaseFecha || '') > String(c.remoto.leyesBaseFecha || '') ? 'local' : 'nube';
+}
+let autoConfBusy = false;
+async function autoConflictos(todos) {
+  if (autoConfBusy) return 0; autoConfBusy = true; let n = 0;
+  try {
+    for (const c of await leerConflictos()) {
+      let d = decidirConf(c);
+      if (!d && todos) d = c.remotoBorrado ? 'local' : !c.remoto ? null : ((c.local && c.local._mod) || 0) >= (c.remoto._mod || 0) ? 'local' : 'nube';
+      if (d) { await resolverConflicto(c.store, c.id, d, true); n++; }
+    }
+    if (n) { await loadLibrary(); await loadLimits(); pedirSync(100); }
+  } finally { autoConfBusy = false; }
+  return n;
+}
 async function pintarConflictos() {
   const box = document.getElementById('syncConf'); if (!box) return;
+  if ((await leerConflictos()).length) await autoConflictos(false);
   const cs = await leerConflictos();
   sync.conflictos = cs.length;
   if (!cs.length) { box.hidden = true; box.innerHTML = ''; return; }
   const f = d => { try { return new Date(d).toLocaleString('es-PE'); } catch (e) { return ''; } };
   box.hidden = false;
-  box.innerHTML = `<h3>⚠ Conflictos de sincronización (${cs.length})</h3><p class="note">Existe un conflicto de sincronización. El cambio realizado en este equipo no pudo reemplazar la versión almacenada en la nube. Nada se borró: elige cuál versión queda.</p>` +
+  box.innerHTML = `<h3>⚠ Conflictos de sincronización (${cs.length})</h3><p class="note">Existe un conflicto de sincronización. El cambio realizado en este equipo no pudo reemplazar la versión almacenada en la nube. Nada se borró: elige cuál versión queda.</p><div class="btnrow"><button class="btn small" type="button" id="confTodos">Resolver todos (queda la versión más reciente)</button></div>` +
     cs.map(c => `<div class="conf-it"><b>${esc(NOMBRE_STORE[c.store] || c.store)}: ${esc(c.nombre)}</b><small>${esc(c.motivo || '')}</small>` +
       `<div class="conf-v"><span>Este equipo: ${c.local && c.local._mod ? f(c.local._mod) : '—'}${c.store !== 'limites' && c.local && c.local.holes ? ' · ' + c.local.holes.length + ' taladros' : ''}${c.local && c.local.result ? ' · ' + c.local.result.n + ' taladros' : ''}</span>` +
       `<span>Nube: ${c.remotoBorrado ? 'borrado en otro equipo' : c.remoto ? f(c.remoto._mod) + (c.remoto.holes ? ' · ' + c.remoto.holes.length + ' taladros' : '') + (c.remoto.result ? ' · ' + c.remoto.result.n + ' taladros' : '') : 'trayendo la versión de la nube…'}</span></div>` +
       `<div class="btnrow"><button class="btn small" type="button" data-conf="local" data-st="${esc(c.store)}" data-id="${esc(c.id)}">Quedarme con la de este equipo</button><button class="btn sec small" type="button" data-conf="nube" data-st="${esc(c.store)}" data-id="${esc(c.id)}" ${!c.remoto && !c.remotoBorrado ? 'disabled' : ''}>Quedarme con la de la nube</button></div></div>`).join('');
 }
 document.addEventListener('click', async e => {
+  if (e.target.closest('#confTodos')) { e.target.disabled = true; await autoConflictos(true); await pintarConflictos(); const n = (await leerConflictos()).length; sync.conflictos = n; pintarSync(n ? 'conflicto' : 'ok'); return; }
   const b = e.target.closest('button[data-conf]'); if (!b) return;
   b.disabled = true;
   await resolverConflicto(b.dataset.st, b.dataset.id, b.dataset.conf);
@@ -11522,7 +11548,8 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
   }
   async function aplicarCuads(rcs) {
     for (const rc of rcs) {
-      if (rc.del) continue; let lc = IDX.cuads.find(c => c.id === rc.id); const rem = (rc.pags || []).filter(id => IDX.pg[id]);
+      if (rc.del) { const lx = IDX.cuads.find(c => c.id === rc.id); if (lx) { const t = IDX.cuads.find(c => c !== lx && c.nombre === lx.nombre); if (t) { lx.pags.forEach(id => { if (!t.pags.includes(id)) t.pags.push(id); }); t.mod = Date.now(); IDX.cuads = IDX.cuads.filter(c => c !== lx); if (IDX.act === lx.id) IDX.act = t.id; } } continue; }
+      let lc = IDX.cuads.find(c => c.id === rc.id); const rem = (rc.pags || []).filter(id => IDX.pg[id]);
       if (!lc) { IDX.cuads.push({ id: rc.id, nombre: rc.nombre, pags: rem, su: rc.upd, mod: 0, sm: 0 }); continue; }
       if (lc.su === rc.upd) continue;
       const sucio = (lc.mod || 0) > (lc.sm || 0) || !lc.su;
@@ -11530,7 +11557,19 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
       else { const extra = rem.filter(id => !lc.pags.includes(id) && !IDX.borr.some(b => b.id === id)); lc.pags = lc.pags.concat(extra); lc.su = rc.upd; lc.mod = Date.now(); }
     }
     Object.keys(IDX.huerf).forEach(id => { if (IDX.cuads.some(c => c.pags.includes(id))) { delete IDX.huerf[id]; return; } const c = IDX.cuads.find(c => c.id === IDX.huerf[id]); if (c) { c.pags.push(id); delete IDX.huerf[id]; } });
-    Object.keys(IDX.huerf).forEach(id => { let c = IDX.cuads.find(c => c.nombre === 'Recuperado'); if (!c) { c = { id: uid(), nombre: 'Recuperado', pags: [], mod: Date.now(), sm: 0 }; IDX.cuads.push(c); } c.pags.push(id); delete IDX.huerf[id]; });
+    Object.keys(IDX.huerf).forEach(id => { let c = IDX.cuads.find(c => c.nombre === 'Mi cuaderno') || IDX.cuads.find(c => c.nombre === 'Recuperado'); if (!c) { c = { id: uid(), nombre: 'Recuperado', pags: [], mod: Date.now(), sm: 0 }; IDX.cuads.push(c); } c.pags.push(id); delete IDX.huerf[id]; });
+  }
+  /* V167: si un equipo escribió en su cuaderno antes de bajar los de la cuenta, quedaban dos «Mi cuaderno» (cada equipo abría el suyo
+     y parecía que no sincronizaba). Se juntan en el que tiene más hojas y el otro se borra en la nube; ninguna hoja se pierde. */
+  function fusionarDup() {
+    const d = IDX.cuads.filter(c => c.nombre === 'Mi cuaderno'); if (d.length < 2) return;
+    d.sort((a, b) => (b.pags.length - a.pags.length) || (a.id < b.id ? -1 : 1)); const t = d[0];
+    for (const o of d.slice(1)) {
+      o.pags.forEach(id => { if (!t.pags.includes(id)) t.pags.push(id); });
+      IDX.cuads = IDX.cuads.filter(c => c !== o); if (o.su) (IDX.borrC = IDX.borrC || []).push({ id: o.id, su: o.su });
+      if (IDX.act === o.id) IDX.act = t.id;
+    }
+    t.mod = Date.now();
   }
   async function sPull() {
     let cur0 = IDX.cur || { u: null, id: '' }, cuadsRem = null;
@@ -11546,6 +11585,7 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
       await guardarIdx(); if (!r.mas) break;
     }
     await aplicarCuads(cuadsRem || []);
+    fusionarDup();
     if (!IDX.cuads.length) { const p = uid(); await idbSet('cuad-p:' + p, { id: p, fondo: 'cuad', items: [], mod: Date.now() }); IDX.cuads.push({ id: uid(), nombre: 'Mi cuaderno', pags: [p], mod: Date.now(), sm: 0 }); IDX.pg[p] = 1; IDX.suc[p] = 1; }
     if (!IDX.cuads.some(c => c.id === IDX.act)) IDX.act = IDX.cuads[0].id;
     await bajarImgs();
@@ -11572,6 +11612,11 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
         pg.su = r.upd; if ((pg.mod || 1) === modA) delete IDX.suc[id]; if (pg !== PAG) await idbSet('cuad-p:' + id, pg); else idbSet('cuad-p:' + id, PAG);
         await guardarIdx();
       }
+    }
+    for (const b of (IDX.borrC || []).slice()) {
+      let base = b.su;
+      for (let i = 0; i < 3; i++) { const r = await rest.rpc('bhl_cuad_push_cuad', { p_id: b.id, p_nombre: 'Mi cuaderno', p_pags: [], p_del: true, p_base: base }, 60000); if (r && r.conflict && !r.row.del) { base = r.row.upd; continue; } break; }
+      IDX.borrC = IDX.borrC.filter(x => x !== b); await guardarIdx();
     }
     for (const c of IDX.cuads) {
       if (c.su && (c.mod || 0) <= (c.sm || 0)) continue;
