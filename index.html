@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v167</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v168</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -11728,6 +11728,38 @@ body.esipad #cuadBar{padding-top:calc(50px + env(safe-area-inset-top,0px))}
   atajo(document.getElementById('v3dWrap'), cap3d, 'btnCuad3'); // el dock del 3D lo pone en la columna
   const st2 = document.createElement('style'); st2.textContent = `#btnCuad2{top:calc(46% + 116px);right:12px;z-index:7}body.app #btnCuad2{min-height:44px;font-size:.95rem}@media (max-width:899px){#btnCuad2{top:calc(46% + 58px)}}.cadwrap.split3>#btnCuad2{right:calc(50% + 12px)!important}`; document.head.appendChild(st2);
   atajo(document.getElementById('cad2wrap'), capPlano, 'btnCuad2');
+  // V168: en el celular los botones flotantes del plano (Foto, Tinta, Al cuaderno, Regla, Plano+3D, GPS) tapaban el plano.
+  // Si el plano mide menos de 700 px de ancho, van en una columna de íconos de 44 px pegada al borde derecho.
+  (() => {
+    const w = document.getElementById('cad2wrap'); if (!w) return;
+    const s = document.createElement('style');
+    s.textContent = `#p2Dock{display:contents}
+#cad2wrap.p2compact #p2Dock{display:flex;flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-end;gap:8px;position:absolute;z-index:8;right:calc(8px + env(safe-area-inset-right,0px));pointer-events:none}
+#cad2wrap.p2compact #p2Dock>button{position:relative!important;inset:auto!important;margin:0!important;pointer-events:auto;width:44px!important;height:44px!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:22px!important;font-size:0!important;box-shadow:0 2px 6px rgba(0,0,0,.35);text-align:center;line-height:44px}
+#cad2wrap.p2compact #p2Dock>button:not([aria-pressed=true]){background:rgba(32,38,44,.92)!important;border:1px solid #4a535b!important;color:#fff!important}
+#cad2wrap.p2compact #p2Dock>button[hidden]{display:none!important}
+#cad2wrap.p2compact #p2Dock>button::before{content:attr(data-ic);font-size:20px;line-height:1}
+#cad2wrap.p2compact #p2Dock>#fotoBtn span{position:absolute;right:-4px;top:-4px;font-size:.68rem!important;background:#e8590c;color:#fff;border-radius:9px;padding:0 5px;line-height:17px}
+#cad2wrap.p2compact #p2Dock>#fotoBtn span:empty{display:none}`;
+    document.head.appendChild(s);
+    const dock = document.createElement('div'); dock.id = 'p2Dock'; w.appendChild(dock);
+    const juntar = () => {
+      ['.regla-btn.rg2', '.split-btn', '.tinta-btn:not(#btnTinta3)', '#btnCuad2', '#fotoBtn', '.gps-btn'].forEach(sel => w.querySelectorAll(':scope > ' + sel).forEach(b => {
+        if (!b.dataset.ic) { const tx = (b.firstChild && b.firstChild.nodeType === 3 ? b.firstChild.textContent : b.textContent).trim(); b.dataset.ic = tx.split(/\s+/)[0] || '•'; if (!b.title) b.title = b.textContent.trim(); }
+        dock.appendChild(b);
+      }));
+    };
+    const medir = () => {
+      juntar(); const c = w.clientWidth > 0 && w.clientWidth < 700; w.classList.toggle('p2compact', c); if (!c) return;
+      // debajo de la barra de arriba del plano y centrado en lo que queda
+      const r0 = w.getBoundingClientRect(); let tope = 0;
+      [...w.children].forEach(e => { if (e === dock || e.tagName === 'CANVAS' || e.hidden) return; const r = e.getBoundingClientRect(); if (r.height && r.top - r0.top < 30 && r.height < r0.height / 2 && r.width > r0.width / 3) tope = Math.max(tope, r.bottom - r0.top); });
+            const top = tope + 12; // arriba, pegado bajo la barra: abajo quedan los paneles y la barra de dibujo
+      dock.style.top = top + 'px'; dock.style.maxHeight = Math.max(96, r0.height - top - 90) + 'px'; // si no cabe, pasa a dos columnas
+    };
+    medir(); setTimeout(medir, 1500);
+    try { new ResizeObserver(medir).observe(w); } catch (e) { addEventListener('resize', medir); }
+  })();
   // V166: el Cuaderno solo lo ve el administrador (pestaña, botón de la app y atajos 📓)
   const st3 = document.createElement('style'); st3.textContent = 'body:not(.cuad-ok) #tabBtn4,body:not(.cuad-ok) #appBar [data-cuad],body:not(.cuad-ok) #btnCuad2,body:not(.cuad-ok) #btnCuad3{display:none!important}'; document.head.appendChild(st3);
   const revisarCuad = () => { let ok = false; try { ok = esAdmin(); } catch (e) {} document.body.classList.toggle('cuad-ok', ok); if (!ok && !dlg.hidden) cerrar(); };
