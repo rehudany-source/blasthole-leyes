@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v168</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v169</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -5027,6 +5027,10 @@ async function loadLimits() {
   const conFinal = new Set(arr.filter(l => faseLim(l.file) === 'final').map(l => proyLim(l.file)).filter(Boolean));
   t2.limReemp = arr.filter(l => faseLim(l.file) === 'rotura' && conFinal.has(proyLim(l.file))).length;
   arr = arr.filter(l => !(faseLim(l.file) === 'rotura' && conFinal.has(proyLim(l.file))));
+  // V169: si el proyecto tiene _P (bloques de MinePlan), se ignora su _C.dxf: el _P manda y no se ven dos contornos
+  const conP = new Set(arr.filter(l => /_P\.[a-z0-9]+$/i.test(String(l.file || ''))).map(l => proyLim(l.file)).filter(Boolean));
+  t2.limCOcult = arr.filter(l => /_C\.[a-z0-9]+$/i.test(String(l.file || '')) && conP.has(proyLim(l.file))).length;
+  arr = arr.filter(l => !(/_C\.[a-z0-9]+$/i.test(String(l.file || '')) && conP.has(proyLim(l.file))));
   arr.forEach(l => { l.fase = faseLim(l.file); });
   t2.lims = arr.map(l => Object.assign({}, l, { bb: bboxOf(l.pts), area: polyArea(l.pts) }));
   try { t2._mod = (await idbGet('modelo-bloques')) || {}; } catch (e) { t2._mod = {}; }
