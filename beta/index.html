@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v169</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v170</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -4213,6 +4213,7 @@ function renderPlan2(ctx, v) {
       ctx.fillStyle = CAD.proj; ctx.fillText(p.name, v.sx(c.x), v.sy(c.y));
     });
   }
+  t2._qcVis = new Map(); t2._raroVis = 0; // V170: alertas dibujadas en este cuadro, para su leyenda
   drawLimits(ctx, v);
   // V44 (C-03): taladros con ID repetido, marcados en rojo (sin ley)
   t2.holes.forEach(h => { if (!h.dup) return; const x = v.sx(h.x), y = v.sy(h.y); if (x < -30 || x > v.W + 30 || y < -30 || y > v.H + 30) return; ctx.save(); ctx.strokeStyle = '#e03131'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, Math.max(6, Math.min(12, v.v.s * 0.5)), 0, Math.PI * 2); ctx.stroke(); if (v.v.s > 4) { ctx.fillStyle = '#e03131'; ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('ID repetido ' + h.id, x + 8, y - 6); } ctx.restore(); });
@@ -4283,8 +4284,8 @@ function renderPlan2(ctx, v) {
     if (showId) { ctx.textBaseline = 'top'; ctx.fillStyle = prev ? CAD.prevTxt : CAD.label; ctx.fillText(h.id, x, y + r + 2); }
     if (showVal && val != null) { ctx.textBaseline = 'bottom'; ctx.fillStyle = le ? (le.des ? '#a0682f' : SUP_COLOR) : prev ? CAD.prevTxt : anColor(val, br); ctx.font = `${le ? 'italic ' : ''}${SOLm ? 800 : 600} ${fs}px Arial, sans-serif`; ctx.fillText(fmt(val, F.dec, '') + (le ? '*' : ''), x, y - r - 2); }
     const qs = has ? qcLey(l) : null;
-    if (qs && qs.length) qcMarca(ctx, x, y, r, qs);
-    else if (has && raroMapa.has(h.ck)) raroMarca(ctx, x, y, r);
+    if (qs && qs.length) { qcMarca(ctx, x, y, r, qs); qcAnotar(qs); }
+    else if (has && raroMapa.has(h.ck)) { raroMarca(ctx, x, y, r); t2._raroVis = (t2._raroVis || 0) + 1; }
     if (le) { ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, Math.PI * 2); ctx.strokeStyle = le.des ? '#a0682f' : SUP_COLOR; ctx.lineWidth = 1.2; ctx.setLineDash([2, 2]); ctx.stroke(); ctx.setLineDash([]); }
   });
   if (t2.sup) drawSup(ctx, v, F, br);
@@ -5904,6 +5905,36 @@ function raroInfo() {
   ids.forEach(id => $(id) && $(id).addEventListener('change', upd));
 })();
 
+// V170: leyenda de las alertas que se ven en el plano (qué error tiene cada taladro marcado)
+function qcMotivo(q) {
+  const L = QC_LABEL[q.k] || q.k;
+  if (q.lvl === 'bad') return q.k === 'feo' && /más hierro/.test(q.why || '') ? 'FeO con más hierro que el Fe total' : q.k === 'fe' ? 'Fe > 72.4 % (imposible)' : q.k === 'feo' ? 'FeO > 31 % (imposible)' : /^(s|s100|sfe)$/.test(q.k) ? L + ' > 53.5 % (imposible)' : q.k === 'density' ? 'Densidad fuera de 1.5 – 5.5' : L + ' fuera de rango (imposible)';
+  return L + ' poco común (revisar)';
+}
+function qcAnotar(qs) {
+  if (!t2._qcVis) t2._qcVis = new Map(); const vistos = new Set();
+  qs.forEach(q => { const m = qcMotivo(q); if (vistos.has(m)) return; vistos.add(m); const o = t2._qcVis.get(m) || { n: 0, bad: q.lvl === 'bad' }; o.n++; t2._qcVis.set(m, o); });
+}
+function qcLeyendaPlano(ctx, v) {
+  const M = t2._qcVis, nr = t2._raroVis || 0; if ((!M || !M.size) && !nr) return;
+  const claro = typeof planClaro === 'function' && planClaro(), W = v.W || 0, H = v.H || 0; if (!W || !H) return;
+  const fs = W < 520 ? 11 : 13, rh = fs + 8, titulo = 'Alertas de calidad';
+  const filas = [...(M || new Map()).entries()].sort((a, b) => (b[1].bad - a[1].bad) || (b[1].n - a[1].n)).map(([m, o]) => ({ t: `${m} · ${o.n}`, c: o.bad ? '#ff3b30' : '#ffb020', tri: true }));
+  if (nr) filas.push({ t: `Raro frente a sus vecinos · ${nr}`, c: '#b44cff', tri: false });
+  ctx.save(); ctx.textAlign = 'left'; ctx.font = `600 ${fs}px system-ui, sans-serif`;
+  const ancho = Math.min(W - 24, Math.max(ctx.measureText(titulo).width, ...filas.map(f => ctx.measureText(f.t).width + 26)) + 20), alto = 12 + (filas.length + 1) * rh;
+  const base = pm.on && t2._pmLegTop != null ? t2._pmLegTop - 8 : H - 12 - (W < 520 ? 70 : 0), x = 12, y = base - alto;
+  ctx.fillStyle = claro ? 'rgba(255,255,255,.92)' : 'rgba(14,18,22,.88)'; ctx.strokeStyle = claro ? '#9aa4ab' : '#4a535b'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, ancho, alto, 8) : ctx.rect(x, y, ancho, alto); ctx.fill(); ctx.stroke();
+  ctx.textBaseline = 'middle'; ctx.fillStyle = claro ? '#10161a' : '#ffffff'; ctx.fillText(titulo, x + 10, y + 6 + rh / 2);
+  filas.forEach((f, i) => {
+    const yy = y + 6 + (i + 1) * rh + rh / 2, cx = x + 17, s = 7; ctx.fillStyle = f.c; ctx.beginPath();
+    if (f.tri) { ctx.moveTo(cx, yy - s); ctx.lineTo(cx + s, yy + s * 0.75); ctx.lineTo(cx - s, yy + s * 0.75); } else { ctx.moveTo(cx, yy - s); ctx.lineTo(cx + s, yy); ctx.lineTo(cx, yy + s); ctx.lineTo(cx - s, yy); }
+    ctx.closePath(); ctx.fill(); ctx.fillStyle = f.tri ? '#000' : '#fff'; ctx.font = `700 ${fs - 2}px Arial, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(f.tri ? '!' : '?', cx, yy + 1);
+    ctx.textAlign = 'left'; ctx.font = `600 ${fs}px system-ui, sans-serif`; ctx.fillStyle = claro ? '#10161a' : '#e8edf0'; ctx.fillText(f.t, x + 32, yy);
+  });
+  ctx.restore();
+}
 // Marca ⚠ junto al taladro: rojo = valor imposible, ámbar = poco común
 function qcMarca(ctx, x, y, r, qs) {
   const bad = qs.some(q => q.lvl === 'bad'), s = Math.max(6, r * 1.3), cx = x + r + s * 0.6, cy = y - r - s * 0.4;
@@ -8206,7 +8237,7 @@ function pmLeyendaPlano(ctx, v) {
   const filas = E.clases.map(c => [c, c.nom + (c.sub && (pm.esq === 'fe' || pm.esq === 'm') ? '  ' + c.sub : '')]);
   ctx.save(); ctx.textAlign = 'left'; ctx.font = `600 ${fs}px system-ui, sans-serif`;
   const ancho = Math.max(ctx.measureText(titulo).width, ...filas.map(f => ctx.measureText(f[1]).width + 24)) + 20, alto = 12 + (filas.length + 1) * rh;
-  const x = 12, y = H - alto - 12 - (W < 520 ? 70 : 0);
+  const x = 12, y = H - alto - 12 - (W < 520 ? 70 : 0); t2._pmLegTop = y;
   ctx.fillStyle = claro ? 'rgba(255,255,255,.92)' : 'rgba(14,18,22,.88)'; ctx.strokeStyle = claro ? '#9aa4ab' : '#4a535b'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, ancho, alto, 8) : ctx.rect(x, y, ancho, alto); ctx.fill(); ctx.stroke();
   ctx.textBaseline = 'middle'; ctx.fillStyle = claro ? '#10161a' : '#ffffff'; ctx.fillText(titulo, x + 10, y + 6 + rh / 2);
@@ -8517,7 +8548,7 @@ function pmmPintar() {
     return tap0 ? tap0(x, y) : undefined;
   };
   const v2px = d => d * pv.v.s;
-  const a0 = pv.after; pv.after = (ctx, v) => { if (a0) a0(ctx, v); try { pmmDibujar(ctx, v); } catch (e) {} try { pmLeyendaPlano(ctx, v); } catch (e) {} };
+  const a0 = pv.after; pv.after = (ctx, v) => { if (a0) a0(ctx, v); try { pmmDibujar(ctx, v); } catch (e) {} try { pmLeyendaPlano(ctx, v); } catch (e) {} try { qcLeyendaPlano(ctx, v); } catch (e) {} };
   const r0 = refreshT2; window.refreshT2 = refreshT2 = function () { const r = r0.apply(this, arguments); try { if (box.open) pmmPintar(); } catch (e) {} return r; };
 })();
 
