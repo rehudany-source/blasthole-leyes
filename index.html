@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v172</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v173</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -5019,6 +5019,8 @@ function drawLimits(ctx, v) {
 function bboxOf(pts) { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; pts.forEach(q => { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }); return { x0, y0, x1, y1 }; }
 // V85: límite de rotura de la contrata (S26-14A-626-9.dxf) → provisional; el polígono final (…_C.dxf / _P.csv) lo reemplaza
 function faseLim(f) { f = String(f || '').replace(/^[0-9a-f]{8}-/i, ''); return /_[CP]\.[a-z0-9]+$/i.test(f) ? 'final' : /^S\d{2}-[0-9A-Z]+-\d+-\d+\.[a-z0-9]+$/i.test(f) ? 'rotura' : null; }
+// V173: código de proyecto sin ceros a la izquierda («S26-5-658-049» = «S26-5-658-49»): el _R y el _C/_P se juntan aunque uno traiga 049 y el otro 49
+function codP(s) { const m = String(s || '').match(/S\d{2}-[0-9A-Z]+-\d+-\d+/i); return m ? m[0].toUpperCase().replace(/-0+(?=\d)/g, '-') : ''; }
 function proyLim(f) { const m = String(f || '').match(/S\d{2}-([0-9A-Z]+)-(\d+)-(\d+)/i); return m ? canonCode({ mina: m[1], nivel: m[2], nro: m[3] }) : null; }
 async function loadLimits() {
   const own = (await idbGet('limites')) || [];
@@ -5174,7 +5176,7 @@ function cerrarHuecosC(polys) {
 }
 async function addLimitFiles(files) {
   const msg = $('limMsg'); const added = [], errs = [];
-  t2._proyFoco = new Set(files.map(f => ((f.name.match(/S\d{2}-[0-9A-Z]+-\d+-\d+/i) || [''])[0]).toUpperCase()).filter(Boolean));
+  t2._proyFoco = new Set(files.map(f => codP(f.name)).filter(Boolean));
   const prevLim = (await idbGet('limites')) || [];
   const arr = prevLim.slice();
   for (const f of files) {
@@ -5185,7 +5187,7 @@ async function addLimitFiles(files) {
       else { const tabs = await readTables(f); for (const tb of tabs) { polys = parseCSVPolylines(tb.csv); if (polys.length) break; } }
       if (!polys.length) { errs.push(`${f.name}: no encontré polilíneas (en DXF deben ser polilíneas de 3 o más vértices).`); continue; }
       const keep = arr.filter(l => l.file !== f.name); arr.length = 0; arr.push(...keep);
-      const proyM = (f.name.match(/S\d{2}-[0-9A-Z]+-\d+-\d+/i) || [''])[0].toUpperCase();
+      const proyM = codP(f.name);
       polys.forEach((p, i) => arr.push({ id: f.name + '#' + i, file: f.name, layer: p.name ? p.layer + (proyM ? ' ' + proyM.replace(/^S\d{2}-/, '') : '') : p.layer, name: /\.dxf$/i.test(f.name) ? '' : (p.name || p.layer), proyM: p.name ? proyM : undefined, pts: p.pts, closed: p.closed, compartido: true, _dirty: true }));
       await modeloAplicar(arr);
       let extra = '';
@@ -7104,10 +7106,10 @@ function esResModelo(csv) { const c = modCols(csv.header); return c.bloque >= 0 
 async function cargarModelo(f) {
   const tabs = await readTables(f), tb = tabs.find(t => esResModelo(t.csv)); if (!tb) throw new Error('No encontré las columnas del bloque y sus resultados.');
   const c = modCols(tb.csv.header), num = v => { let s = String(v == null ? '' : v).trim().replace(/^"|"$/g, ''); s = /^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.'); const x = parseFloat(s); return isNaN(x) ? null : x; }, txt = (r, k) => c[k] >= 0 ? String(r[c[k]] || '').trim() : '';
-  const proyArch = (f.name.match(/S\d{2}-[0-9A-Z]+-\d+-\d+/i) || [''])[0].toUpperCase();
+  const proyArch = codP(f.name);
   const mod = (await idbGet('modelo-bloques')) || {}; const bloques = [];
   tb.csv.rows.forEach(r => {
-    const proy = (txt(r, 'proy') || proyArch).toUpperCase(), b = txt(r, 'bloque'); if (!proy || !b) return;
+    const proy = (codP(txt(r, 'proy')) || proyArch), b = txt(r, 'bloque'); if (!proy || !b) return;
     const m = { proy, bloque: b, t: c.t >= 0 ? num(r[c.t]) : null, vol: c.vol >= 0 ? num(r[c.vol]) : null, density: c.density >= 0 ? num(r[c.density]) : null, material: txt(r, 'material'), oretype: txt(r, 'oretype'), destino: txt(r, 'destino'), lito: txt(r, 'lito'), zona: txt(r, 'zona') };
     Object.entries(MOD_COLS).forEach(([k, kk]) => { if (c['l_' + k] >= 0) m[kk] = num(r[c['l_' + k]]); });
     // V57: para la etiqueta como en MinePlan
@@ -7119,7 +7121,7 @@ async function cargarModelo(f) {
   });
   if (!bloques.length) throw new Error('El archivo no tiene filas de bloques.');
   await idbSet('modelo-bloques', mod);
-  t2._proyFoco = new Set([...new Set(tb.csv.rows.map(r => (txt(r, 'proy') || proyArch).toUpperCase()))]);
+  t2._proyFoco = new Set([...new Set(tb.csv.rows.map(r => (codP(txt(r, 'proy')) || proyArch)))]);
   const prev = (await idbGet('limites')) || [], arr = prev.map(l => Object.assign({}, l));
   const n = await modeloAplicar(arr);
   if (n) { await saveLimites(arr, prev); await loadLimits(); }
@@ -7129,14 +7131,14 @@ async function cargarModelo(f) {
 // pone los resultados del modelo en los polígonos de bloques (mismo proyecto y nombre); el material decide si es desmonte
 // V90: si un proyecto tiene _C y _R pero no _P, los polígonos del _C toman el nombre del bloque por área (volumen ÷ altura de banco)
 function autoBloques(arr, mod) {
-  const proyDe = l => ((l.file || '').match(/S\d{2}-[0-9A-Z]+-\d+-\d+/i) || [''])[0].toUpperCase();
+  const proyDe = l => codP(l.file);
   const conP = new Set(arr.filter(l => /_P\.[a-z0-9]+$/i.test(l.file || '')).map(proyDe));
   const avisos = [];
   const porProy = new Map();
   arr.forEach(l => { if (l.ro || !/_C\.[a-z0-9]+$/i.test(l.file || '') || !l.closed || !l.pts || l.pts.length < 3) return; const p = proyDe(l); if (!p || conP.has(p)) return; if (!porProy.has(p)) porProy.set(p, []); porProy.get(p).push(l); });
   porProy.forEach((pols, p) => {
     if (pols.every(l => l.autoBloque === 'manual' || l.autoBloque === 'pdf')) return;
-    const bl = Object.values(mod).filter(m => m.proy === p && m.v >= 89).map(m => ({ b: m.bloque, vol: m.vol || (m.t && m.density ? m.t / m.density : null) })).filter(x => x.vol > 0);
+    const bl = Object.values(mod).filter(m => codP(m.proy) === p && m.v >= 89).map(m => ({ b: m.bloque, vol: m.vol || (m.t && m.density ? m.t / m.density : null) })).filter(x => x.vol > 0);
     if (!bl.length) return;
     // V97: si un polígono encierra a otros (contorno del proyecto), cuenta solo lo que queda afuera de ellos
     const cen = l => l.pts.reduce((s, q) => ({ x: s.x + q.x / l.pts.length, y: s.y + q.y / l.pts.length }), { x: 0, y: 0 });
@@ -7180,9 +7182,9 @@ async function modeloAplicar(arr) {
   const mod = (await idbGet('modelo-bloques')) || {}; let n = 0;
   try { autoBloques(arr, mod); } catch (e) { console.warn('autoBloques', e); }
   arr.forEach(l => {
-    const proy = l.proyM || ((l.file || '').match(/S\d{2}-[0-9A-Z]+-\d+-\d+/i) || [''])[0].toUpperCase();
+    const proy = l.proyM || codP(l.file);
     if (!proy || !l.name) return;
-    const m = mod[proy + '|' + String(l.name).toUpperCase()]; if (!m) return;
+    const nb = String(l.name).toUpperCase(), m = mod[proy + '|' + nb] || Object.values(mod).find(x => codP(x.proy) === proy && String(x.bloque).toUpperCase() === nb); if (!m) return;
     if (JSON.stringify(l.modelo) === JSON.stringify(m)) return;
     l.modelo = m; l.mat = /desmonte|waste|est[eé]ril|botadero|dump/i.test(m.material + ' ' + m.destino + ' ' + m.oretype) ? 'desmonte' : 'no';
     l._mod = typeof ahora === 'function' ? ahora() : Date.now(); l._dirty = true; n++;
@@ -9374,12 +9376,12 @@ async function leerPdfBloques(f) {
   return out;
 }
 async function cargarPdfBloques(f) {
-  const proy = ((f.name.match(/S\d{2}-[0-9A-Z]+-\d+-\d+/i) || [''])[0]).toUpperCase();
+  const proy = codP(f.name);
   if (!proy) throw new Error('El nombre del PDF debe tener el proyecto (p. ej. S26-5-658-027.pdf).');
   let bl = await leerPdfBloques(f);
   const prev = (await idbGet('limites')) || [], arr = prev.map(l => Object.assign({}, l));
   const canon = p => { const m = String(p).match(/S\d{2}-([0-9A-Z]+)-(\d+)-(\d+)/i); return m ? canonCode({ mina: m[1], nivel: m[2], nro: m[3] }) : p; };
-  const pc = canon(proy), proyDe = l => ((l.file || '').match(/S\d{2}-[0-9A-Z]+-\d+-\d+/i) || [''])[0].toUpperCase();
+  const pc = canon(proy), proyDe = l => codP(l.file);
   const pols = arr.filter(l => /_C\.[a-z0-9]+$/i.test(l.file || '') && l.closed && l.pts && l.pts.length >= 3 && canon(proyDe(l)) === pc);
   const ajenos = ((await idbGet('limites-comp')) || []).filter(l => /_C\./i.test(l.file || '') && canon(proyDe(l)) === pc);
   if (!pols.length) throw new Error(ajenos.length ? `El _C de ${proy} lo subió ${ajenos[0].compDe}: súbelo tú también o pídele que suba el PDF.` : `Primero sube el ${proy}_C.dxf (los polígonos de los bloques).`);
@@ -9414,7 +9416,7 @@ async function cargarPdfBloques(f) {
 function modeloArchivos(file) {
   const todos = (t2.lims || []).filter(l => l.file === file && l.closed && l.name && !/^SOBRE/i.test(l.name));
   if (!todos.length) return null;
-  const proy = (file.match(/S\d{2}-[0-9A-Z]+-\d+-\d+/i) || [''])[0].toUpperCase(), z = (proy.split('-')[2] || '');
+  const proy = codP(file), z = (proy.split('-')[2] || '');
   const porB = new Map(); todos.forEach(l => { const b = String(l.name).toUpperCase(); if (!porB.has(b)) porB.set(b, []); porB.get(b).push(l); });
   const f = (v, d) => v == null || isNaN(v) ? '' : (+v).toFixed(d);
   const P = ['ID, X, Y, Z, PROJECTID, BLOCK']; let id = 0;
