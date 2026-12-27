@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v175</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v176</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -8041,9 +8041,10 @@ const PM_ESQ = {
   fe: { nom: 'Ley de Fe', clases: [
     { k: 'AL', nom: 'Alta Ley', sub: 'Fe > 50', col: '#e040fb', colL: '#b0179f', aci: 6 },
     { k: 'BL', nom: 'Baja Ley', sub: 'Fe 40–50', col: '#ff8a1f', colL: '#d06400', aci: 30 },
-    { k: 'EV', nom: 'Evaluación', sub: 'Fe 30–40', col: '#30d158', colL: '#1a9a3e', aci: 3 }, PM_MG, PM_DS],
-    mineral: new Set(['AL', 'BL', 'EV']),
-    clase: (fe) => { const r = Math.round(fe * 10) / 10; return r >= 50.1 ? 0 : r >= 40.1 ? 1 : r >= 30.1 ? 2 : r >= 20.1 ? 3 : 4; } },
+    { k: 'EV', nom: 'Evaluación', sub: 'Fe 30–40', col: '#30d158', colL: '#1a9a3e', aci: 3 }, PM_MG, PM_DS,
+    { k: 'OX', nom: 'Óxido', sub: 'Fe > 20 y Fe/FeO > 5', col: '#ff3b30', colL: '#c41a12', aci: 1 }], // V176
+    mineral: new Set(['AL', 'BL', 'EV', 'OX']),
+    clase: (fe, sfe, feo) => { const r = Math.round(fe * 10) / 10; if (r >= 20.1 && feo > 0 && fe / feo > 5) return 5; return r >= 50.1 ? 0 : r >= 40.1 ? 1 : r >= 30.1 ? 2 : r >= 20.1 ? 3 : 4; } },
   m: { nom: 'Tipo de material (M por S/FeS)', clases: [
     { k: 'M1', nom: 'M1', sub: 'S/FeS ≤ 0.30', col: '#3d7dff', colL: '#1f4fd0', aci: 5 },
     { k: 'M2', nom: 'M2', sub: '0.31–0.60', col: '#2bd94a', colL: '#138a2c', aci: 3 },
@@ -8083,13 +8084,13 @@ PM_ESQ.zn = { nom: 'Ley de Zn', clases: [
   clase: (zn) => { const r = Math.round(zn * 100) / 100; return r < 0.10 ? 0 : r < 0.25 ? 1 : r < 0.50 ? 2 : r < 1.00 ? 3 : 4; } };
 // V175: clasificación por oxidación con la razón FeO/Fe del taladro. Calibrada con los bloques _R ya subidos:
 // OXI/OX (M9, Stk Ox-Fe) FeO/Fe ≈ 0.13–0.15 · MIX/TO (M8) ≈ 0.22–0.26 · SUL/PO (M1–M5) ≈ 0.33–0.39 (magnetita pura = 0.43).
-PM_ESQ.ox = { nom: 'Óxido (FeO/Fe)', clases: [
-    { k: 'OX', nom: 'Óxido', sub: 'FeO/Fe < 0.20', col: '#ff3b30', colL: '#c41a12', aci: 1 },
-    { k: 'MX', nom: 'Mixto', sub: 'FeO/Fe 0.20–0.30', col: '#ffb020', colL: '#b87800', aci: 40 },
-    { k: 'FR', nom: 'Fresco (magnetita)', sub: 'FeO/Fe ≥ 0.30', col: '#3d7dff', colL: '#1f4fd0', aci: 5 },
+PM_ESQ.ox = { nom: 'Óxido (Fe/FeO)', clases: [
+    { k: 'OX', nom: 'Óxido', sub: 'Fe/FeO > 5', col: '#ff3b30', colL: '#c41a12', aci: 1 },
+    { k: 'MX', nom: 'Mixto', sub: 'Fe/FeO 3.33–5', col: '#ffb020', colL: '#b87800', aci: 40 },
+    { k: 'FR', nom: 'Fresco (magnetita)', sub: 'Fe/FeO ≤ 3.33', col: '#3d7dff', colL: '#1f4fd0', aci: 5 },
     { k: 'SF', nom: 'Mineral sin FeO', sub: 'Fe > 20', col: '#c7a6ff', colL: '#7a4fc9', aci: 200 }, PM_DS],
   mineral: new Set(['OX', 'MX', 'FR', 'SF']),
-  clase: (fe, feo) => { const r = Math.round(fe * 10) / 10; if (r < 20.1) return 4; if (feo == null || isNaN(feo) || !(fe > 0)) return 3; const q = feo / fe; return q < 0.20 ? 0 : q < 0.30 ? 1 : 2; } };
+  clase: (fe, feo) => { const r = Math.round(fe * 10) / 10; if (r < 20.1) return 4; if (feo == null || isNaN(feo) || !(fe > 0)) return 3; if (!(feo > 0)) return 0; const q = fe / feo; return q > 5 ? 0 : q > 1 / 0.30 ? 1 : 2; } };
 const pm = { on: false, res: null, firma: '', celda: 1, esq: 'fe' };
 // V64: opciones del método (excavadora para mineral, óxidos, marginal y contactos; pala para desmonte)
 const PM_OPC0 = { metodo: 'suav', minMin: 36, minDes: 100, movD: 0, movAz: 0, eqDes: 'cont' };
@@ -8097,7 +8098,7 @@ function pmOpc() { let o = {}; try { o = JSON.parse(localStorage.getItem('bhl-pm
 function pmOpcGuardar(o) { try { localStorage.setItem('bhl-pm-opc', JSON.stringify(o)); } catch (e) {} pm.res = null; }
 try { pm.on = localStorage.getItem('bhl-pm') === '1'; pm.esq = PM_ESQ[localStorage.getItem('bhl-pm-esq')] ? localStorage.getItem('bhl-pm-esq') : 'fe'; } catch (e) {}
 const pmE = () => PM_ESQ[pm.esq];
-function pmClase(fe, sfe, cu, s100, zn, feo) { if (pm.esq === 'ox') return fe == null || isNaN(fe) ? -1 : pmE().clase(fe, feo); if (pm.esq === 'zn') return zn == null || isNaN(zn) ? -1 : pmE().clase(zn); if (pm.esq === 'cu') return cu == null || isNaN(cu) ? -1 : pmE().clase(cu); if (pm.esq === 's100') return s100 == null || isNaN(s100) ? -1 : pmE().clase(s100); if (fe == null || isNaN(fe)) return -1; return pmE().clase(fe, sfe); }
+function pmClase(fe, sfe, cu, s100, zn, feo) { if (pm.esq === 'ox') return fe == null || isNaN(fe) ? -1 : pmE().clase(fe, feo); if (pm.esq === 'zn') return zn == null || isNaN(zn) ? -1 : pmE().clase(zn); if (pm.esq === 'cu') return cu == null || isNaN(cu) ? -1 : pmE().clase(cu); if (pm.esq === 's100') return s100 == null || isNaN(s100) ? -1 : pmE().clase(s100); if (fe == null || isNaN(fe)) return -1; return pmE().clase(fe, sfe, feo); }
 const pmEsCu = R => R && R.esq === 'cu';
 const pmValTxt = (R, p) => R && R.esq === 'zn' ? (p.zn != null ? `Zn ${p.zn.toFixed(2)}` : '') : R && R.esq === 's100' ? (p.s100 != null ? `S ${p.s100.toFixed(2)}` : '') : pmEsCu(R) ? (p.cu != null ? `Cu ${p.cu.toFixed(2)}` : '') : (p.fe != null ? `Fe ${p.fe.toFixed(1)}` : '');
 function pmColor(c) { return (typeof planClaro === 'function' && planClaro()) ? c.colL : c.col; }
