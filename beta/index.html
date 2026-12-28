@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v178</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v179</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -8095,7 +8095,7 @@ PM_ESQ.ox = { nom: 'Óxido (Fe/FeO)', clases: [
   clase: (fe, feo) => { const r = Math.round(fe * 10) / 10; if (r < 20.1) return 4; if (feo == null || isNaN(feo) || !(fe > 0)) return 3; if (!(feo > 0)) return 0; const q = fe / feo; return q > 5 ? 0 : q > 1 / 0.30 ? 1 : 2; } };
 const pm = { on: false, res: null, firma: '', celda: 1, esq: 'fe' };
 // V64: opciones del método (excavadora para mineral, óxidos, marginal y contactos; pala para desmonte)
-const PM_OPC0 = { metodo: 'suav', minMin: 36, minDes: 100, movD: 0, movAz: 0, eqDes: 'cont', sup: true };
+const PM_OPC0 = { metodo: 'suav', minMin: 36, minDes: 100, movD: 0, movAz: 0, eqDes: 'cont', fuente: 'insitu' };
 function pmOpc() { let o = {}; try { o = JSON.parse(localStorage.getItem('bhl-pm-opc') || '{}'); } catch (e) {} return Object.assign({}, PM_OPC0, o); }
 function pmOpcGuardar(o) { try { localStorage.setItem('bhl-pm-opc', JSON.stringify(o)); } catch (e) {} pm.res = null; }
 try { pm.on = localStorage.getItem('bhl-pm') === '1'; pm.esq = PM_ESQ[localStorage.getItem('bhl-pm-esq')] ? localStorage.getItem('bhl-pm-esq') : 'fe'; } catch (e) {}
@@ -8108,9 +8108,9 @@ function pmColor(c) { return (typeof planClaro === 'function' && planClaro()) ? 
 function pmCalcularHoles(lista) {
   const src = [], O = pmOpc(), mx = O.movD * Math.sin(O.movAz * Math.PI / 180), my = O.movD * Math.cos(O.movAz * Math.PI / 180);
   const doms = [];
-  // V178: con el nivel superior proyectado, cada taladro sin ley (o al que le falta un análisis, p. ej. S/FeS) toma el
-  // valor del taladro del nivel de arriba más cercano (≤ 8 m). Lo de arriba solo completa: nunca reemplaza una ley medida.
-  const SUP = O.sup !== false && t2.supData && t2.supData.holes.some(q => q.l) ? t2.supData.holes.filter(q => q.l) : null, GS = new Map();
+  // V179: dos fuentes separadas, sin mezclar. «In situ»: solo las leyes de los taladros del nivel.
+  // «Proyección»: cada taladro toma SOLO las leyes del taladro del nivel superior más cercano (≤ 8 m); sin vecino arriba, queda sin ley.
+  const SUP = O.fuente === 'sup' && t2.supData && t2.supData.holes.some(q => q.l) ? t2.supData.holes.filter(q => q.l) : null, GS = new Map();
   if (SUP) SUP.forEach(q => { const k = Math.floor(q.x / 10) + ',' + Math.floor(q.y / 10); if (!GS.has(k)) GS.set(k, []); GS.get(k).push(q); });
   const supCerca = (x, y) => { let best = null, bd = 8; const i0 = Math.floor((x - 8) / 10), i1 = Math.floor((x + 8) / 10), j0 = Math.floor((y - 8) / 10), j1 = Math.floor((y + 8) / 10); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) (GS.get(i + ',' + j) || []).forEach(q => { const d = Math.hypot(q.x - x, q.y - y); if (d <= bd) { bd = d; best = q; } }); return best; };
   let nSup = 0;
@@ -8118,16 +8118,16 @@ function pmCalcularHoles(lista) {
     if (h.dup) return; const l = t2.leyBy.get(h.ck), has = l && l.hasData !== false;
     const le = !has && t2.estBy ? t2.estBy.get(h.ck) : null;
     let fe = has ? l.fe : le ? le.fe : null, sfe = has ? l.sfe : le ? le.sfe : null, cu = has ? l.cu : null, s100 = has ? l.s100 : null, zn = has ? l.zn : null, feo = has ? l.feo : le ? le.feo : null, deSup = false;
-    if (SUP && [fe, sfe, cu, s100, zn, feo].some(v => v == null || isNaN(v))) {
-      const q = supCerca(h.x, h.y);
-      if (q) { const L = q.l, f = (v, w) => (v == null || isNaN(v)) && w != null && !isNaN(w) ? (deSup = true, w) : v;
-        fe = f(fe, L.fe); sfe = f(sfe, L.sfe); cu = f(cu, L.cu); s100 = f(s100, L.s100); zn = f(zn, L.zn); feo = f(feo, L.feo); }
+    if (O.fuente === 'sup') {
+      const q = SUP ? supCerca(h.x, h.y) : null, L = q ? q.l : {};
+      fe = L.fe; sfe = L.sfe; cu = L.cu; s100 = L.s100; zn = L.zn; feo = L.feo; deSup = !!q; if (!q) return;
     }
     if (deSup) nSup++;
     const c = pmClase(fe, sfe, cu, s100, zn, feo); if (c < 0) return;
-    src.push({ x: h.x + mx, y: h.y + my, c, fe, sfe, cu, s100, zn, feo, h, est: !has, sup: deSup, dom: doms.length ? dominioDe(h.x, h.y, doms) : '' });
+    src.push({ x: h.x + mx, y: h.y + my, c, fe, sfe, cu, s100, zn, feo, h, est: O.fuente === 'sup' ? false : !has, sup: deSup, dom: doms.length ? dominioDe(h.x, h.y, doms) : '' });
   });
   pm.nSup = nSup;
+  if (O.fuente === 'sup' && !SUP) return { err: 'Elegiste «Proyección (nivel superior)»: primero proyecta el nivel superior con «↑ Nivel sup.».' };
   if (src.length < 3) return { err: src.length ? 'Hay muy pocos taladros con ley para trazar polígonos.' : 'Los proyectos marcados no tienen taladros con ley.' };
   // V80: el espaciamiento y la huella del proyecto salen de TODOS los taladros (con y sin ley).
   // Antes salían solo de los muestreados: si se muestrea una fila sí y otra no, el radio quedaba en ~3 m y los
@@ -8324,7 +8324,7 @@ function pmResumen() {
   const mineral = PM_ESQ[R.esq].mineral;
   const tot = R.clases.reduce((s, x) => s + x.polys.reduce((q, p) => q + p.t, 0), 0), min = R.clases.filter(x => mineral.has(x.c.k)).reduce((s, x) => s + x.polys.reduce((q, p) => q + p.t, 0), 0);
   el.innerHTML = `<table class="pm-t"><thead><tr><th>Clase</th><th>Pol.</th><th>m²</th><th>t</th><th>Fe</th>${conCu ? '<th>Cu</th>' : ''}${conS ? '<th>S_100</th>' : ''}${conZ ? '<th>Zn</th>' : ''}${conM ? '<th>S/FeS</th>' : ''}<th>Tal.</th></tr></thead><tbody>${R.clases.map(x => fila(x.c, x.polys)).join('')}</tbody></table>
-    <p class="msg">${conCu || conS || conZ ? `Total: <b>${Math.round(tot).toLocaleString('es-PE')} t</b> en polígonos por ley de ${conS ? 'S_100' : conZ ? 'Zn' : 'Cu'}. ` : `Mineral (Fe &gt; 30): <b>${Math.round(min).toLocaleString('es-PE')} t</b> de ${Math.round(tot).toLocaleString('es-PE')} t (${tot ? Math.round(100 * min / tot) : 0} %). Línea roja punteada = corte mineral / desmonte. `}Espaciamiento ${R.esp.toFixed(1)} m · banco ${R.banco} m${R.nEst ? ` · ${R.nEst} taladro(s) con ley estimada` : ''}${pm.nSup ? ` · ${pm.nSup} taladro(s) completados con el nivel superior` : ''}. ${R.opc.metodo === 'suav' ? `Método suavizado por equipo: mínimo ${R.opc.minMin} m² con excavadora y ${R.opc.minDes} m² con pala; desmonte con ${R.opc.eqDes === 'exc' ? 'excavadora' : R.opc.eqDes === 'pala' ? 'pala' : 'excavadora en los contactos con mineral y pala en lo demás'}` : 'Método por taladro (sin suavizar)'}${R.opc.movD ? ` · desplazado ${R.opc.movD} m al ${R.opc.movAz}°` : ''}.</p>`;
+    <p class="msg">${conCu || conS || conZ ? `Total: <b>${Math.round(tot).toLocaleString('es-PE')} t</b> en polígonos por ley de ${conS ? 'S_100' : conZ ? 'Zn' : 'Cu'}. ` : `Mineral (Fe &gt; 30): <b>${Math.round(min).toLocaleString('es-PE')} t</b> de ${Math.round(tot).toLocaleString('es-PE')} t (${tot ? Math.round(100 * min / tot) : 0} %). Línea roja punteada = corte mineral / desmonte. `}Espaciamiento ${R.esp.toFixed(1)} m · banco ${R.banco} m${R.nEst ? ` · ${R.nEst} taladro(s) con ley estimada` : ''}${R.opc.fuente === 'sup' ? ` · <b>leyes de la proyección del nivel superior</b> (${pm.nSup || 0} taladros con vecino arriba ≤ 8 m)` : ' · leyes in situ'}. ${R.opc.metodo === 'suav' ? `Método suavizado por equipo: mínimo ${R.opc.minMin} m² con excavadora y ${R.opc.minDes} m² con pala; desmonte con ${R.opc.eqDes === 'exc' ? 'excavadora' : R.opc.eqDes === 'pala' ? 'pala' : 'excavadora en los contactos con mineral y pala en lo demás'}` : 'Método por taladro (sin suavizar)'}${R.opc.movD ? ` · desplazado ${R.opc.movD} m al ${R.opc.movAz}°` : ''}.</p>`;
 }
 function pmDXF() {
   const R = pmActual(); if (!R || R.err) return null;
@@ -8353,13 +8353,14 @@ function pmCSV() {
     <label class="chk"><input type="checkbox" id="pmVer"> Ver polígonos en el plano</label>
     <div class="pm-esq"><span>Clasificar por</span><div class="seg"><button type="button" data-pmesq="fe">Ley de Fe</button><button type="button" data-pmesq="m">Material M1–M5</button><button type="button" data-pmesq="ox">Óxido</button><button type="button" data-pmesq="cu">Ley de Cu</button><button type="button" data-pmesq="s100">S_100</button><button type="button" data-pmesq="zn">Ley de Zn</button></div></div>
     <div class="pm-ley" id="pmLey"></div>
+    <div class="pm-esq"><span>Leyes</span><div class="seg"><button type="button" data-pmfue="insitu">In situ (nivel actual)</button><button type="button" data-pmfue="sup">Proyección (nivel superior)</button></div></div>
     <details class="pm-opc"><summary>Método y unidad mínima</summary>
       <div class="pm-esq"><span>Método</span><div class="seg"><button type="button" data-pmmet="suav">Suavizado por equipo</button><button type="button" data-pmmet="tal">Por taladro</button></div></div>
       <div class="pm-grid"><label>Mínimo con excavadora (mineral, óxidos, marginal) <input type="number" id="pmMinMin" min="0" step="4"> m²</label>
       <label>Desmonte se carga con <select id="pmEqDes"><option value="cont">Excavadora en contactos con mineral, pala en lo demás</option><option value="exc">Excavadora</option><option value="pala">Pala</option></select></label>
       <label>Mínimo con pala <input type="number" id="pmMinDes" min="0" step="10"> m²</label>
       <label>Desplazamiento por voladura <input type="number" id="pmMovD" min="0" step="0.5"> m hacia <input type="number" id="pmMovAz" min="0" max="360" step="5">° (rumbo)</label>
-      <label style="grid-column:1/-1"><input type="checkbox" id="pmSup"> Completar con el nivel superior proyectado (↑ Nivel sup.): los taladros sin ley o sin un análisis (p. ej. S/FeS) toman el valor del taladro de arriba más cercano (≤ 8 m)</label></div>
+</div>
       <small class="pm-nota">Suavizado: cada punto toma la clase de su taladro más cercano; las zonas más chicas que el mínimo del equipo que las carga pasan a la clase vecina; los bordes se enderezan (≈1 m); si una zona no llega a su corte con el promedio de sus taladros, baja de clase.</small>
     </details>
     <div id="pmRes"></div>
@@ -8369,12 +8370,12 @@ function pmCSV() {
   $('pmVer').checked = pm.on;
   const pintarEsq = () => { pop.querySelectorAll('[data-pmesq]').forEach(x => x.setAttribute('aria-pressed', x.dataset.pmesq === pm.esq ? 'true' : 'false')); $('pmLey').innerHTML = pmE().clases.map(c => `<span><i class="pm-sw" style="background:${c.col}"></i>${c.nom} <small>${esc(c.sub)}</small></span>`).join('') + (pm.esq === 'm' ? '<small class="pm-nota">M1–M5 solo en el mineral (Fe &gt; 30), según S/FeS como en el historial.</small>' : pm.esq === 's100' ? '<small class="pm-nota">Por ley de S_100 (%) de cada taladro. Solo se usan taladros con resultado de S_100; sin corte mineral / desmonte.</small>' : pm.esq === 'zn' ? '<small class="pm-nota">Por ley de Zn (%) de cada taladro. Solo se usan taladros con resultado de Zn; sin corte mineral / desmonte.</small>' : pm.esq === 'cu' ? '<small class="pm-nota">Por ley de Cu (%) de cada taladro. Solo se usan taladros con resultado de Cu; sin corte mineral / desmonte.</small>' : ''); };
   pintarEsq();
-  const pintarOpc = () => { const o = pmOpc(); pop.querySelectorAll('[data-pmmet]').forEach(x => x.setAttribute('aria-pressed', x.dataset.pmmet === o.metodo ? 'true' : 'false')); $('pmMinMin').value = o.minMin; $('pmMinDes').value = o.minDes; $('pmMovD').value = o.movD; $('pmMovAz').value = o.movAz; $('pmEqDes').value = o.eqDes; $('pmSup').checked = o.sup !== false; };
+  const pintarOpc = () => { const o = pmOpc(); pop.querySelectorAll('[data-pmmet]').forEach(x => x.setAttribute('aria-pressed', x.dataset.pmmet === o.metodo ? 'true' : 'false')); $('pmMinMin').value = o.minMin; $('pmMinDes').value = o.minDes; $('pmMovD').value = o.movD; $('pmMovAz').value = o.movAz; $('pmEqDes').value = o.eqDes; pop.querySelectorAll('[data-pmfue]').forEach(x => x.setAttribute('aria-pressed', x.dataset.pmfue === (o.fuente || 'insitu') ? 'true' : 'false')); };
   pintarOpc();
   const cambiarOpc = cambios => { pmOpcGuardar(Object.assign(pmOpc(), cambios)); pintarOpc(); pmResumen(); pv.draw(); };
   pop.addEventListener('click', e => { const x = e.target.closest('[data-pmmet]'); if (x) cambiarOpc({ metodo: x.dataset.pmmet }); });
   $('pmEqDes').addEventListener('change', e => cambiarOpc({ eqDes: e.target.value }));
-  $('pmSup').addEventListener('change', e => cambiarOpc({ sup: e.target.checked }));
+  pop.querySelectorAll('[data-pmfue]').forEach(x => x.addEventListener('click', () => { if (x.dataset.pmfue === 'sup' && !(t2.supData && t2.supData.holes.some(q => q.l))) flashHint('Primero proyecta el nivel superior con «↑ Nivel sup.»'); cambiarOpc({ fuente: x.dataset.pmfue }); }));
   [['pmMinMin', 'minMin'], ['pmMinDes', 'minDes'], ['pmMovD', 'movD'], ['pmMovAz', 'movAz']].forEach(([id, k]) => { $(id).addEventListener('change', e => { const v = parseFloat(e.target.value); cambiarOpc({ [k]: isNaN(v) ? PM_OPC0[k] : Math.max(0, v) }); }); });
   pop.addEventListener('click', e => { const x = e.target.closest('[data-pmesq]'); if (!x) return; pm.esq = x.dataset.pmesq; try { localStorage.setItem('bhl-pm-esq', pm.esq); } catch (er) {} pintarEsq(); pmResumen(); pv.draw(); });
   const nombre = ext => `Poligonos_minado_${(t2.projs || []).map(p => p.name).join('+').slice(0, 60) || 'avance'}_${todayISO()}.${ext}`.replace(/[\\/:*?"<>|]+/g, '_');
