@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v176</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">iPad v177</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -1437,7 +1437,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
     <div class="prev-opts">
       <label>Hoja<select id="pvHoja"></select></label>
       <label hidden>Escala<select id="pvEsc"></select></label>
-      <div class="pv-tam" title="Tamaño del dibujo en la hoja"><span>Dibujo</span><button type="button" id="pvTamMenos" aria-label="Achicar el dibujo">−</button><button type="button" id="pvCentrar">Centrar</button><button type="button" id="pvTamMas" aria-label="Agrandar el dibujo">+</button></div>
+      <div class="pv-tam" title="Tamaño del dibujo en la hoja"><span>Dibujo</span><button type="button" id="pvTamMenos" aria-label="Achicar el dibujo">−</button><button type="button" id="pvCentrar">Centrar</button><button type="button" id="pvTamMas" aria-label="Agrandar el dibujo">+</button><select id="pvProy" title="Centrar el plano en un proyecto" hidden style="margin-left:6px;height:34px;border-radius:8px;background:#2a3138;color:#fff;border:1px solid #4a535b;font:600 .85rem var(--f-body);max-width:190px"></select></div>
       <label>Letra<select id="pvLetra"></select></label>
       <label id="pvLeyL" hidden>Ver ley<select id="pvLey"></select></label>
       <div class="pv-mas"><button type="button" id="pvOptBtn" aria-expanded="false">⚙ Opciones ▾</button>
@@ -3473,6 +3473,8 @@ function abrirPrevia() {
   document.querySelectorAll('#pvPop [data-solo=rell]').forEach(l => { l.hidden = !(A0 && A0.rell && A0.rell.length); });
   ['Hoja', 'Esc', 'Letra'].forEach(k => { $('pv' + k).value = $('pdf' + k).value; });
   window.PRINT_ZOOM = 1; // V86: el dibujo llena la hoja; con + / − se agranda o achica de a poco
+  { const s = $('pvProy'), ps = (A0 && A0.vista && t2.projs) || []; s.hidden = !ps.length;
+    if (ps.length) { s.innerHTML = '<option value="">📍 Toda la vista</option>' + ps.map(p => `<option value="${p.id}">Centrar: ${String(p.name).replace(/[<&"]/g, '')}</option>`).join(''); s.value = window.PRINT_PID || ''; } }
   $('dlgPrev').hidden = false; document.body.style.overflow = 'hidden'; prevZoom = 0; prevModo = 'hoja'; pintarPrevia();
 }
 // V86: + / − cambian el tamaño del dibujo en la hoja de a poco (5 % por toque; mantener presionado repite)
@@ -8385,9 +8387,11 @@ function recortarSeg(a, c, b) {
   for (const [p, q] of [[-dx, a.x - b.x0], [dx, b.x1 - a.x], [-dy, a.y - b.y0], [dy, b.y1 - a.y]]) { if (p === 0) { if (q < 0) return null; continue; } const r = q / p; if (p < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; } }
   return [{ x: a.x + t0 * dx, y: a.y + t0 * dy }, { x: a.x + t1 * dx, y: a.y + t1 * dy }];
 }
-function imprimirVista() {
+function imprimirVista(bFix, pidSel) {
   if (!t2.holes.length && !(t2.lims || []).length) { flashHint('No hay nada en el plano para imprimir.'); return; }
-  const b = { x0: pv.wx(0), x1: pv.wx(pv.W), y0: pv.wy(pv.H), y1: pv.wy(0) };
+  const b = bFix || { x0: pv.wx(0), x1: pv.wx(pv.W), y0: pv.wy(pv.H), y1: pv.wy(0) };
+  if (!bFix) window.PRINT_B0 = b; // V177: la vista con la que se abrió, para volver a «Toda la vista»
+  window.PRINT_PID = pidSel || '';
   const holes = t2.holes.filter(h => h.x >= b.x0 && h.x <= b.x1 && h.y >= b.y0 && h.y <= b.y1).map(h => ({ key: h.ck, id: h.id, x: h.x, y: h.y, z: 0 }));
   const matched = new Map(); holes.forEach(h => { const l = t2.leyBy.get(h.key); if (l && l.hasData !== false) matched.set(h.key, l); });
   const P0 = holes.length ? layout(holes, matched, Object.assign(opts(), { useZ: false })) : [];
@@ -8421,9 +8425,26 @@ function imprimirVista() {
   }
   window.PRINT_AV = { holes, matched, P0, polys, rell, rot, marco, ley: true, cuadro: { titulo: R && !R.err ? 'Polígonos de minado' : 'Plano', filas },
     title: `Plano ${(t2.projs || []).map(p => p.name).slice(0, 4).join(' + ')}${(t2.projs || []).length > 4 ? ' …' : ''}`, subtitle: `${fmtDate(todayISO())} · vista del plano (E ${Math.round(b.x0)}–${Math.round(b.x1)} · N ${Math.round(b.y0)}–${Math.round(b.y1)})` };
-  window.PRINT_OPTS.ley = $('anSel').value; // arranca con la ley que estás viendo en la pestaña 2
+  window.PRINT_AV.vista = true;
+  if (pidSel) { const ps = (t2.projs || []).find(q => String(q.id) === String(pidSel)); if (ps) window.PRINT_AV.title = 'Plano ' + ps.name; }
+  if (!bFix) window.PRINT_OPTS.ley = $('anSel').value; // arranca con la ley que estás viendo en la pestaña 2
   abrirPrevia();
 }
+// V177: «Centrar en proyecto»: la hoja se arma solo alrededor de los taladros (y límites) del proyecto elegido
+function bbProyecto(p) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const pon = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+  p.holes.forEach(h => pon(h.x, h.y));
+  try { const pc = canonCode(parseProjectCode(p.name) || {}); (t2.lims || []).forEach(L => { if (pc && proyLim(L.file) === pc) L.pts.forEach(q => pon(q.x, q.y)); }); } catch (e) {}
+  if (!isFinite(x0)) return null;
+  const m = Math.max(8, 0.08 * Math.max(x1 - x0, y1 - y0));
+  return { x0: x0 - m, x1: x1 + m, y0: y0 - m, y1: y1 + m };
+}
+$('pvProy').addEventListener('change', () => {
+  const id = $('pvProy').value, p = (t2.projs || []).find(q => String(q.id) === id);
+  const b = p ? bbProyecto(p) : null;
+  imprimirVista(b || window.PRINT_B0, p ? id : '');
+});
 (() => {
   const anchor = $('topoBtn'); if (!anchor) return;
   const b = document.createElement('button'); b.type = 'button'; b.className = 'anl-b'; b.id = 'printVista'; b.textContent = '🖨 Imprimir'; b.title = 'Imprimir o sacar PDF de lo que se ve en el plano (acércate primero a la zona)';
