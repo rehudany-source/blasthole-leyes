@@ -939,7 +939,7 @@ body:not(.app) .v3d-capas-in { display: flex; flex-wrap: wrap; gap: 8px 14px; al
   <div class="apptop" id="appTop"><h1 id="appTitle">Avance</h1><div class="apptop-r" id="appTopR"></div></div>
   <header>
     <div class="brand">
-      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v179</small></h1>
+      <h1>BlastHole <span>Leyes</span> <small class="ver" id="verBadge">Pruebas v180</small></h1>
       <p class="sub">Dibuja taladros con sus leyes, guarda cada proyecto y saca el promedio ponderado de cada avance.</p>
     </div>
     <div class="hdr-r">
@@ -3810,7 +3810,7 @@ function leyesForProject(p) {
   /* V150: si la copia sincronizada (base más nueva cargada en otra PC) tiene más taladros con ley que la base cargada en ESTE equipo, manda la copia.
      Antes la base local, aunque fuera vieja, siempre ganaba: una PC con base antigua no mostraba las leyes nuevas que sí veían las demás. */
   if (L && p.leyesBase) { const nD = a => (a || []).reduce((s, l) => s + (l && l.hasData ? 1 : 0), 0); const nl = nD(L.leyes), nc = nD(p.leyesBase);
-    if (nc > nl || (nc === nl && String(p.leyesBaseFecha || '') > String(state.baseSaved || ''))) return { leyes: p.leyesBase, src: `${p.leyesBaseLabel || 'base'} (copia sincronizada del ${fmtDate(p.leyesBaseFecha)}, más nueva que la base de este equipo)` }; }
+    if (String(p.leyesBaseFecha || '') > String(state.baseSaved || '')) return /* V180: manda la base cargada más recientemente, no la que tiene más leyes */ { leyes: p.leyesBase, src: `${p.leyesBaseLabel || 'base'} (copia sincronizada del ${fmtDate(p.leyesBaseFecha)}, más nueva que la base de este equipo)` }; }
   if (L) return L;
   if (p.leyesBase) return { leyes: p.leyesBase, src: `${p.leyesBaseLabel || 'base'} (copia sincronizada del ${fmtDate(p.leyesBaseFecha)})` };
   if (!state.base) return { leyes: null, src: 'sin base', err: 'Carga la base de leyes en la pestaña «Proyectos» para ver sus leyes.' };
@@ -3826,7 +3826,7 @@ async function refrescarCopias() {
     const snap = snapLeyes(L.leyes);
     if (JSON.stringify(snap) === JSON.stringify(p.leyesBase || null)) continue;
     // V84: en un proyecto del equipo solo se actualiza si mi base es más nueva y no trae menos muestras
-    { const nD = a => (a || []).filter(l => l && l.hasData).length; if (nD(snap) < nD(p.leyesBase) || (p.ro && String(state.baseSaved || '') < String(p.leyesBaseFecha || ''))) continue; } /* V150: una base vieja nunca reemplaza una copia con más leyes */
+    { const nD = a => (a || []).filter(l => l && l.hasData).length; if (String(state.baseSaved || '') < String(p.leyesBaseFecha || '')) continue; } /* V180: la base cargada al último REEMPLAZA la copia completa (borra taladros corregidos o quitados), aunque traiga menos muestras; solo no pisa una copia hecha con una base cargada después */
     p.leyesBase = snap; p.leyesBaseLabel = L.src; p.leyesBaseFecha = state.baseSaved || new Date().toISOString();
     await dbSave('projects', p); n++;
   }
@@ -10880,8 +10880,7 @@ const estable = (o, top) => Array.isArray(o) ? '[' + o.map(x => estable(x)).join
 function decidirConf(c) {
   if (!c.remoto || c.remotoBorrado || !c.local) return null;
   if (estable(c.local, true) !== estable(c.remoto, true)) return null;
-  const nD = r => ((r && r.leyesBase) || []).filter(l => l && l.hasData).length, a = nD(c.local), b = nD(c.remoto);
-  if (a !== b) return a > b ? 'local' : 'nube';
+  // V180: gana la copia hecha con la base cargada más recientemente (no la que tiene más leyes: la última base trae las correcciones)
   return String(c.local.leyesBaseFecha || '') > String(c.remoto.leyesBaseFecha || '') ? 'local' : 'nube';
 }
 let autoConfBusy = false;
