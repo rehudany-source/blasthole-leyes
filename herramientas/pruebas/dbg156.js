@@ -1,0 +1,12 @@
+const { chromium } = require('playwright'); const fs=require('fs');
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1180,height:820}})).newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.route('http://app.local/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(process.argv[2],'utf8')}));await p.route(/supabase|googleapis|gstatic/,r=>r.abort());
+await p.goto('http://app.local/');await p.waitForTimeout(1200);await p.evaluate(()=>abrirCuaderno());await p.waitForTimeout(400);
+const box=await p.$eval('#cuadCv',e=>{const r=e.getBoundingClientRect();return{x:r.left,y:r.top}});
+await p.click('[data-t=rect]');await p.mouse.move(box.x+500,box.y+500);await p.mouse.down();await p.mouse.move(box.x+650,box.y+600,{steps:5});await p.mouse.up();
+await p.click('[data-t=lazo]');await p.mouse.move(box.x+450,box.y+450);await p.mouse.down();for(const q of [[700,450],[700,650],[450,650],[455,455]])await p.mouse.move(box.x+q[0],box.y+q[1],{steps:3});await p.mouse.up();
+console.log(await p.evaluate(()=>[CUAD_TEST.S.sel.length,JSON.stringify(CUAD_TEST.bbox(CUAD_TEST.S.sel)),JSON.stringify(CUAD_TEST.V)]));
+const g=await p.evaluate(()=>{const bb=CUAD_TEST.bbox(CUAD_TEST.S.sel),V=CUAD_TEST.V;return{hx:V.ox+(bb.x+bb.w)*V.s,hy:V.oy+(bb.y+bb.h)*V.s}});console.log(g);
+await p.mouse.move(box.x+g.hx,box.y+g.hy);await p.mouse.down();await p.mouse.move(box.x+g.hx+80,box.y+g.hy+50,{steps:4});
+console.log('durante',await p.evaluate(()=>JSON.stringify(CUAD_TEST.bbox(CUAD_TEST.S.sel))));await p.mouse.up();
+console.log(await p.evaluate(()=>JSON.stringify(CUAD_TEST.bbox(CUAD_TEST.S.sel))));await b.close();})();

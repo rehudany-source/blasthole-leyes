@@ -1,0 +1,13 @@
+const { chromium } = require('playwright'); const fs=require('fs');
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:820,height:1180},hasTouch:true})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.route('http://app.local/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(process.argv[2],'utf8')}));await p.route(/googleapis|gstatic|supabase/,r=>r.abort());
+await p.goto('http://app.local/');await p.waitForTimeout(1500);
+await p.evaluate(()=>showTab(3));await p.waitForTimeout(500);
+await p.evaluate(()=>{const d=document.getElementById('dlgSync');if(d)d.hidden=true;document.getElementById('v3dPant').click()});await p.waitForTimeout(500);
+console.log('fs',await p.evaluate(()=>!!document.fullscreenElement));
+await p.evaluate(()=>document.getElementById('btnCuad3').click());await p.waitForTimeout(800);
+await p.screenshot({path:'cu3.png'});
+console.log(await p.evaluate(()=>{const r=document.getElementById('cuadCv').getBoundingClientRect();const e=document.elementFromPoint(400,700);return [r.top,r.height,e&&(e.id||e.className),!!document.fullscreenElement]}));
+console.log('items',await p.evaluate(()=>CUAD_TEST.PAG.items.map(i=>i.t)));
+await p.click('[data-t=lapiz]');const n=await p.evaluate(()=>{const cv=document.getElementById('cuadCv');const r=cv.getBoundingClientRect();const ev=(t,x,y)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:7,pointerType:'pen',clientX:r.left+x,clientY:r.top+y,bubbles:true,pressure:.5}));ev('pointerdown',200,300);for(let i=1;i<20;i++)ev('pointermove',200+i*8,300+i*3);ev('pointerup',360,360);return CUAD_TEST.PAG.items.filter(i=>i.t==='s').map(i=>i.p.length)});console.log('trazo lapiz',n);
+console.log('ERR',errs);await b.close();})();

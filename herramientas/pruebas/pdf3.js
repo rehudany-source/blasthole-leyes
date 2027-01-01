@@ -1,0 +1,13 @@
+const { chromium } = require('playwright'); const fs=require('fs');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1000,height:1100}});const p=await ctx.newPage();p.on('pageerror',e=>console.log('PE',e.message));
+await p.route('http://app.local/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(process.argv[2],'utf8')}));await p.route(/googleapis|gstatic|supabase/,r=>r.abort());
+await p.goto('http://app.local/');await p.waitForTimeout(1500);
+await p.evaluate(()=>showTab(3));await p.waitForTimeout(400);
+await p.evaluate(()=>document.getElementById('btnCuad3').click());await p.waitForTimeout(600);
+const vis=()=>p.evaluate(()=>document.getElementById('cuadPdf').hidden);
+await p.click('[data-a=pdf]');console.log('1',await vis());
+await p.click('[data-a=pdf]');console.log('2',await vis());
+await p.click('[data-a=pdf]');console.log('3',await vis());
+await p.click('[data-a=pdf1]');await p.waitForTimeout(3000);console.log('4 tras pdf1',await vis());
+await p.click('[data-a=pdf]');console.log('5',await vis());
+await b.close();})();

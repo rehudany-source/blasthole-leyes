@@ -1,0 +1,10 @@
+const { chromium } = require('playwright'); const fs=require('fs');
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1280,height:900}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.route('http://app.local/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(process.argv[2],'utf8')}));await p.route(/googleapis|gstatic|supabase/,r=>r.abort());
+await p.goto('http://app.local/');await p.waitForTimeout(2000);
+await p.evaluate(()=>{document.body.classList.add('cuad-ok');document.querySelectorAll('dialog[open]').forEach(x=>x.close());const d=document.getElementById('dlgSync');if(d)d.hidden=true;showTab(2);});await p.waitForTimeout(600);
+await (await p.$('#cad2wrap')).screenshot({path:require('os').tmpdir()+'/d171a.png'});
+await p.evaluate(()=>{const w=document.getElementById('cad2wrap');w.classList.add('full');});await p.waitForTimeout(800);
+await p.screenshot({path:require('os').tmpdir()+'/d171b.png'});
+await p.evaluate(()=>document.getElementById('fsHide').click());await p.waitForTimeout(800);
+await p.screenshot({path:require('os').tmpdir()+'/d171c.png'});console.log('ERR',errs);await b.close();})();
